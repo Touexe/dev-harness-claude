@@ -1,6 +1,6 @@
 # Safety net for agents and humans.
 # Install: `npx lefthook install` (or `lefthook install`).
-# What runs is defined by the stack profile, .harness/stack.json (create it with scripts/stack.sh init).
+# What runs is defined by the stack profile, .harness/stack.json (create it with scripts/stack.sh detect --write).
 
 pre-commit:
   commands:
@@ -12,7 +12,8 @@ pre-commit:
 pre-push:
   commands:
     gate:
-      run: scripts/gate.sh
+      # exit 3 = nothing to check yet (a new project without code)
+      run: scripts/gate.sh || [ $? -eq 3 ]
     harness-tests:
       # Tests for the harness scripts themselves (no model calls). Only present in the dev-harness-claude repo,
       # so a project that copies this file skips it.

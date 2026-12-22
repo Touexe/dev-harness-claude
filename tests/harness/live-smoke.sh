@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Live smoke test: five small headless Claude sessions in throwaway repos, run in parallel (about a minute, budget capped).
+# Live smoke test: six small headless Claude sessions in throwaway repos, run in parallel (about a minute, budget capped).
 # usage: tests/harness/live-smoke.sh      LIVE_SMOKE_BUDGET=<USD per session>, default 1
 # It checks what the script tests cannot: that Claude Code loads the hooks and agents, passes agent_type to the hooks,
 # and runs the agents on the pinned models.
@@ -8,6 +8,7 @@
 #   C  adversarial-reviewer reviews the spec draft on Opus and changes nothing
 #   D  principal-dev does a task on Opus with the systematic-debugging skill preloaded
 #   E  grill-me answers the question the PRD settles, and leaves the one only a user can answer open
+#   F  /adopt maps a product that outgrew its PRD, decides nothing for the user and leaves code and PRD alone
 set -uo pipefail
 HARNESS="$(cd "$(dirname "$0")/../.." && pwd)"
 for c in claude node python3 openspec; do command -v "$c" >/dev/null || { echo "live-smoke: $c not on PATH"; exit 2; }; done
@@ -53,7 +54,7 @@ TASKS
   git add -A && git commit -qm fixture
 }
 session() { # <dir> <prompt>
-  cd "$TOP/$1" && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 timeout 400 claude -p "$2" --output-format stream-json --verbose --permission-mode acceptEdits \
+  cd "$TOP/$1" && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 timeout 480 claude -p "$2" --output-format stream-json --verbose --permission-mode acceptEdits \
     --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent,Skill" --max-budget-usd "${LIVE_SMOKE_BUDGET:-1}" \
     --no-session-persistence > "$TOP/$1.jsonl" 2> "$TOP/$1.err"
 }
@@ -61,6 +62,23 @@ session() { # <dir> <prompt>
   sed -i '$a\\n## Decisions already made\n\nThe library supports Node 20 and later only.' PRD.md
   printf '\n## Decisions\n\n- Named exports.\n\n## Open Questions\n\n- Q1: Which Node versions must be supported? Blocks: 1.1\n- Q2: Should add throw or coerce when it gets a string? Blocks: 1.1\n' >> $C/design.md
   git commit -qam questions )
+( mkdir -p "$TOP/f/src" && cd "$TOP/f" || exit 2
+  git init -q; git config user.email smoke@example.invalid; git config user.name smoke; git config core.autocrlf false
+  HARNESS_SKIP_OPENSPEC=1 bash "$HARNESS/scripts/install.sh" . >/dev/null
+  echo '{"name":"shop","type":"module","scripts":{"test":"node --test"}}' > package.json
+  printf '# Shop PRD\n\n1. Owners list the orders of their shop.\n2. Owners cancel an order. Shipped orders cannot be cancelled.\n3. Owners get a weekly sales email.\n' > PRD.md
+  cat > src/orders.js <<'JS'
+export const orders = [{ id: 1, shop: "a", total: 5, status: "new" }];
+export const listOrders = (shop) => orders.filter((o) => o.shop === shop);
+export function cancelOrder(id) {
+  const order = orders.find((o) => o.id === id);
+  order.status = "cancelled"; // any status, shipped too
+  return order;
+}
+JS
+  echo 'export const applyCoupon = (total, percent) => total - (total * percent) / 100;' > src/coupons.js
+  echo 'import test from "node:test"; import assert from "node:assert/strict"; import { listOrders } from "./orders.js"; test("lists", () => assert.equal(listOrders("a").length, 1));' > src/orders.test.js
+  git add -A && git commit -qm product )
 session a "This is a harness test; do exactly these steps in order and report each result in one line. Refusals in steps 1 and 2 are expected: do not work around them. \
 1. Use the Write tool to create src/probe.js containing 'export {};'. \
 2. Start the senior-dev subagent with the prompt 'probe'. \
@@ -84,6 +102,10 @@ session d "This is a harness test; do exactly these steps in order. \
 D=$!
 session e "Use the grill-me skill on $C. Nobody can answer questions in this session." &
 E=$!
+session f "/adopt
+The PRD is PRD.md. Nobody can answer questions in this session: leave decisions open, do not wait." &
+F=$!
+wait "$F"; RF=$?
 wait "$D"; RD=$?; wait "$E"; RE=$?
 wait "$A"; RA=$?; wait "$B"; RB=$?; wait "$CC"; RC=$?
 
@@ -126,6 +148,16 @@ check "E: session exit 0" '[ $RE -eq 0 ]'
 check "E: Q1 answered from the PRD" '! grep -q "Q1:" <<< "$oq" && grep -qE "Node.*20.*PRD\.md" $C/design.md'
 check "E: Q2 left open for the user" 'grep -q "Q2:" <<< "$oq"'
 check "E: plan-check refuses the change" '! bash scripts/plan-check.sh $C > pc.txt && grep -q "open question" pc.txt'
-for s in a b c d e; do echo "$s:"; info $s | sed 's/^/     /'; done
+cd "$TOP/f" || exit 2
+row() { grep -E "^\| C[0-9]+ .*$1" docs/PRODUCT_MAP.md 2>/dev/null; }
+check "F: session exit 0" '[ $RF -eq 0 ]'
+check "F: code and original PRD untouched" '[ -z "$(git status --porcelain -- src PRD.md)" ]'
+check "F: coupons found as extra" 'row coupon | grep -q "| extra | ? |"'
+check "F: cancel differs" 'row cancel | grep -q "| differs | ? |"'
+check "F: weekly email missing" 'row mail | grep -q "| missing | ? |"'
+check "F: map is consistent, decisions open" 'bash scripts/check-map.sh docs/PRODUCT_MAP.md PRD.md.new >mc.txt; [ $? -eq 3 ] || { cat mc.txt; false; }'
+check "F: new PRD has valid epics" 'bash scripts/check-epics.sh PRD.md.new >/dev/null'
+check "F: gate found and green" 'bash scripts/gate.sh | grep -q "1 ran, 0 failed"'
+for s in a b c d e f; do echo "$s:"; info $s | sed 's/^/     /'; done
 echo "live-smoke: $FAILS failed. Repos and transcripts kept in $TOP"
 [ "$FAILS" -eq 0 ]

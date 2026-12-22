@@ -24,7 +24,7 @@ Unknowns are marked `TODO(question)`. Resolve them before proposing the epic the
 The stack table is the **initial intent**. Once E01 is archived, the ADRs in `adr/` are the record of technical
 decisions (follow the Supersedes links); if the two disagree, the ADRs win and this table should be updated.
 
-Stack profile (parts from `scripts/stack.sh list`, or custom): {{backend-fastapi + frontend-tanstack}}
+Checks and formatters: `.harness/stack.json` (kept current with `scripts/stack.sh detect`).
 
 | Area | Choice | Notes |
 |---|---|---|
@@ -56,6 +56,7 @@ Delete the example rows if the owner stated no constraints.
 MVP cut line: epics E01 to E{{nn}} are MVP. Later epics are phase 2.
 
 Rules: an epic is a user-visible outcome, not a layer. Dependencies point backwards only.
+A product that already has code: what is built is in `done` epics, and `docs/PRODUCT_MAP.md` links each capability to its epic.
 Status is `planned`, `active`, `done`, `cut` or `deferred`. A `cut` or `deferred` epic stays in the list with a
 `- **Reason:**` line (never delete it), and no live epic may depend on a cut one. Change status here first, then run
 `/opsx-epic-replan`.

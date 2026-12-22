@@ -15,7 +15,7 @@ If `.harness/stack.json` does not exist, say so and stop; do not guess the stack
 Do not run formatters or linters. The harness already ran them (scripts/fix.sh).
 
 Return only:
-- Each command run and pass/fail
+- Each command run and pass/fail. Exit 3 ("NOTHING CHECKED") is not a pass: say so. Repeat every KNOWN line.
 - For each failure: test or file name, file:line, the assertion or error message (max 5 lines each)
 
 Do not fix anything. Do not paste passing output. If a check cannot run (missing deps, config),

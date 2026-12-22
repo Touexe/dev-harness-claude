@@ -1,6 +1,6 @@
 # dev-harness-claude: the dev-harness workflow on Claude models only
 
-Spec-driven workflow for repos created from intent-driven-dev/intent-driven-template, run entirely inside Claude Code.
+Spec-driven workflow for new and existing products on any stack, run entirely inside Claude Code.
 The main session plans and routes, worker subagents implement, and the reviewer is always the model that did not write
 the code. Formatting, linting and the mechanical checks are done by scripts, not by models.
 
@@ -56,7 +56,8 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
                                        third-party skills, see skills/THIRD_PARTY.md
       agents/                          the subagents in the table above, models pinned
       commands/opsx-epic-*.md          /opsx-epic-propose, -next, -status, -sync, -replan
-      commands/bootstrap.md            /bootstrap: generate PRD.md and supporting docs
+      commands/bootstrap.md            /bootstrap: new product, generate PRD.md and supporting docs
+      commands/adopt.md                /adopt: existing product, map it, reconcile it with the PRD, baseline specs
       hooks/guard-dispatch.sh          workers and adversarial-reviewer start only inside an open dispatch (PreToolUse)
       hooks/guard-direct-edit.sh       only the dispatched worker edits code files (PreToolUse)
       hooks/guard-archive.sh           only closeout-clerk archives (PreToolUse)
@@ -66,13 +67,15 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
       fix.sh                           run the stack's formatters and safe lint fixes on given files
       check-generated.sh               fails if regenerating checked-in generated files changes them (any stack)
       gate.sh                          run the stack's build, typecheck, test and other gate checks; print only failures
-      stack.sh                         compose .harness/stack.json from stacks/ parts (list, init, show)
+      install.sh                       install or update the harness in a project without overwriting your files
+      stack.sh, stack-detect.py        write .harness/stack.json from what the repo uses (detect), or from starter parts (init)
+      check-map.sh                     validate docs/PRODUCT_MAP.md, the table /adopt writes
       facts.sh                         validate, list, review and ack worker fact files
       dispatch-stats.sh                per-model and per-task dispatch stats from the .git log
       check-epics.sh                   validate the epic breakdown in PRD.md (bootstrap's strict gate)
       plan-check.sh                    check tasks.md (and design tier/assumptions) before apply
       scope-check.sh                   check a worker's diff against its task's Files line (run by task.sh end)
-    stacks/                            stack parts: backend-go, backend-fastapi, frontend-tanstack (add your own)
+    stacks/                            optional starter parts for a repo with no code yet
     lefthook.yml                       pre-commit (fix.sh --check) and pre-push (gate.sh), driven by the stack profile
     AGENTS.claude-section.md           routing rules to append to your AGENTS.md
     docs/                              facts.md (worker fact protocol), fact.example.json, schema snippets (already applied here),
@@ -91,6 +94,20 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
 Checked with OpenSpec CLI 2.4.1: both schemas validate, a throwaway change
 shows the new instruction text, and the nested task lines still parse (3 tasks, 1 complete).
 Not checked: a full epic run through `/opsx-epic-*`, the ADR step, or archive.
+
+## Adopt an existing product (/adopt)
+
+For a product that already has code, with a PRD, without one, or one that grew past its PRD. `/adopt`:
+
+1. detects the stack and runs the gate; checks that already fail can be recorded as known (`gate.sh --baseline`), so they do not
+   block all work, and stay visible;
+2. lists every capability with its `path:line` in `docs/PRODUCT_MAP.md` and compares it with the PRD: `match`, `extra`, `differs`, `missing`;
+3. asks you about the differences, grouped: one question for all extras, one for all missing items, one per real contradiction;
+4. writes a PRD the harness can read: what is built goes into `done` epics, decided work into `planned` ones. Your original is not touched.
+
+It does not write specs for the whole product. `/adopt baseline <capability>` writes one from the code when a change first touches it, so
+the cost follows the work, not the size of the repo. `/adopt refresh` repeats the comparison when code was written outside the harness.
+`scripts/check-map.sh` checks that evidence exists and that every decision has a fitting epic.
 
 ## Bootstrap a new project (/bootstrap)
 
@@ -227,30 +244,27 @@ The skills the schemas use ship in `.claude/skills/`.
 
 ## Install into a target repo
 
-From the target repo root, with this repo cloned next to it:
+    bash scripts/install.sh ../my-project      # --dry-run shows what would happen
 
-    cp -a ../dev-harness-claude/openspec ../dev-harness-claude/.claude .
-    mkdir -p scripts && cp ../dev-harness-claude/scripts/*.sh scripts/ && chmod +x scripts/*.sh .claude/hooks/*.sh
-    cp ../dev-harness-claude/lefthook.yml .
-    ../dev-harness-claude/scripts/stack.sh init backend-fastapi frontend-tanstack   # pick your parts: stack.sh list
-    mkdir -p docs && cp ../dev-harness-claude/docs/facts.md ../dev-harness-claude/docs/fact.example.json docs/
-    cat ../dev-harness-claude/AGENTS.claude-section.md >> AGENTS.md
-    ln -sf AGENTS.md CLAUDE.md          # skip if CLAUDE.md already exists
-    npx lefthook install                # needs lefthook; skip if you don't want git hooks
+Works for new and existing repos, and again later to update. It never overwrites a file you wrote or changed: on a conflict it lists the
+files and writes nothing, or with `--new` puts the harness version next to yours as `<file>.new`. Hooks are merged into your
+`.claude/settings.json`, and an existing model setting, `openspec/config.yaml` and git hook setup are kept. `.harness/manifest.json` records what
+it installed. It then adds the OpenSpec commands and detects the stack. Needs `python3`, `git` and Bash (Git Bash on Windows).
+Afterwards run `/bootstrap` (new product) or `/adopt` (existing code). For git hooks, `npx lefthook install`.
 
-If the target already has `openspec/config.yaml`,
-or `.claude/settings.json`, merge instead of overwriting (keep your config.yaml; merge the `hooks` block).
-Requires `python3` for the scripts. Do not copy `stacks/` into the project: `stack.sh` reads it from the dev-harness-claude clone
-(or `HARNESS_HOME`). Formatter and test tools are found in `node_modules/.bin`, `.venv/bin` or on PATH, and a tool that is
-not installed is skipped with a note.
+## Any stack (.harness/stack.json)
 
-## Choosing your stack (.harness/stack.json)
+No script or agent is tied to a language. `.harness/stack.json` lists the formatters and gate checks, each with an optional `dir`, so a
+monorepo with several languages and services is one file. `scripts/stack.sh detect --write` fills it from what the repo shows:
 
-Nothing in the scripts is tied to a language or an API style. `scripts/stack.sh init <backend part> [<frontend part>]`
-writes the project's `.harness/stack.json` (formatters, gate checks, commands), and `fix.sh`, `gate.sh`, the git hooks and
-`test-runner` read it. Included parts are starting points: `backend-go`, `backend-fastapi`, `frontend-tanstack`.
-They carry recommendations (for example "write the interface first, generate stubs, never hand-edit them") that you can
-take or delete. If your project checks in generated files, add a gate entry using `scripts/check-generated.sh "<regenerate
-command>"`. Add your own stack by copying the closest part (see `stacks/README.md`).
+- Read from manifests and config: Node (npm, pnpm, yarn, bun), Deno, Python (plain, uv, poetry, pipenv), Go, Rust, Gradle, Maven, .NET, Ruby, PHP,
+  Elixir, Dart and Flutter, Swift.
+- Anything else through its `Makefile`, `justfile` or `Taskfile.yml` targets (`test`, `check`, `lint`, `build`).
+- It proposes a tool only if the repo uses it, never changes entries you have, and names code it has no check for instead of ignoring it.
+  Add those by hand: `{"name": "test", "cmd": "busted", "dir": "game"}` under `gate`.
 
-@@CHECK@@
+Run it again when the project gains a language or service. Checks run for real on Node, Python, Go and Rust; for the others only the detection
+is tested, so run `scripts/gate.sh` once and correct a command that does not fit. `gate.sh` exits 3 when it checked nothing.
+
+For a repo with no code yet, `stacks/` has a few starter parts (`stack.sh list`, `stack.sh init backend-go@services/api frontend-tanstack@web`).
+They are examples, not the supported list.

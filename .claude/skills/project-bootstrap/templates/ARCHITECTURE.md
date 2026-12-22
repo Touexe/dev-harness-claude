@@ -17,8 +17,8 @@ Derived from PRD.md. Mark each item **existing** or **proposed**. Unknowns: `TOD
 ## Directory map
 
     {{api definition dir}}/  {{API spec or schemas, if the project has them}}
-    {{backend dir}}/   {{backend, for example app/ for FastAPI or cmd/ internal/ for Go}}
-    {{frontend dir}}/  {{frontend, for example web/}}
+    {{backend dir}}/   {{what lives there}}
+    {{frontend dir}}/  {{what lives there}}
     openspec/       specs and changes
     docs/           these docs
 

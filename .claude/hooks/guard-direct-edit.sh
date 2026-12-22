@@ -35,7 +35,10 @@ except ValueError:
     sys.exit(0)  # outside the project
 
 BLOCK_EXT = {".py", ".go", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".rs", ".java", ".kt", ".rb", ".php",
-             ".c", ".cc", ".cpp", ".h", ".hpp", ".cs", ".swift", ".sql", ".vue", ".svelte", ".css", ".scss", ".html"}
+             ".c", ".cc", ".cpp", ".h", ".hpp", ".cs", ".swift", ".sql", ".vue", ".svelte", ".css", ".scss", ".html",
+             ".kts", ".scala", ".groovy", ".clj", ".fs", ".vb", ".dart", ".ex", ".exs", ".erl", ".hs", ".ml", ".lua", ".r", ".jl",
+             ".zig", ".nim", ".pl", ".m", ".mm", ".sol", ".gd", ".astro", ".sass", ".less", ".erb", ".razor", ".cshtml", ".proto",
+             ".graphql", ".tf"}
 ALLOW_DIRS = ["openspec", "docs", "adr", ".harness", ".claude"]
 cfg = root / ".harness" / "guard.json"
 if cfg.is_file():

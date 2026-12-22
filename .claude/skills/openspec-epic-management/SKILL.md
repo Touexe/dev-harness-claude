@@ -301,6 +301,8 @@ check thin evidence before trusting it, and never let a clue add scope by itself
 to act on and why, and `scripts/facts.sh ack` each fact you have decided on. Skip this step if the script is
 missing or there are no fact files.
 
+If the product itself moved on outside the harness, run `/adopt refresh` first and replan from the updated map.
+
 Replanning may:
 
 - clarify the vision without contradicting delivered outcomes;

@@ -1,13 +1,13 @@
 # Stack parts
 
-A project's stack profile is `.harness/stack.json`, composed from one backend part and optionally a frontend part:
+Optional. For a repo that already has code or scaffolding, use `scripts/stack.sh detect --write`: it works for any stack and needs no parts.
+Parts give a repo with no code yet a starting profile:
 
-    ../dev-harness/scripts/stack.sh list
-    ../dev-harness/scripts/stack.sh init backend-fastapi frontend-tanstack
+    ../dev-harness-claude/scripts/stack.sh list
+    ../dev-harness-claude/scripts/stack.sh init backend-go@services/api backend-fastapi@services/ml frontend-tanstack@web
 
-Run it from the project root. The result is the project's own file: edit it freely (paths, extra gate checks, a
-different linter, remove what you do not want). `fix.sh`, `gate.sh`, the git hooks and the `test-runner` agent
-read it, so no script hardcodes a language. The harness has no opinion about how you define or generate your APIs.
+Run it from the project root. `@dir` places a part in a folder; use as many as you have. The result, `.harness/stack.json`, is the project's
+own file: edit it freely. `fix.sh`, `gate.sh`, the git hooks and the `test-runner` agent read it.
 
 ## Starter parts (recommendations, not rules)
 
@@ -35,7 +35,7 @@ Copy the closest part to `stacks/<name>.json` and change it. Fields:
 
 | Field | Meaning |
 |---|---|
-| `name`, `kind` | `kind` is `backend` or `frontend`; `init` allows one backend |
+| `name`, `kind` | `kind` is `backend` or `frontend`, shown by `list` |
 | `fix[]` | `{glob: [...], fix: "cmd {files}", check: "cmd {files}"}`; `fix` may write, `check` must not. Safe fixes only. |
 | `gate[]` | `{name, cmd, when: [files, any of which must exist], optional: true to skip if the tool is missing}` |
 | `commands` | human-facing build, test and run commands, copied into `AGENTS.md` |

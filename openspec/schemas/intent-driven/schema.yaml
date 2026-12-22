@@ -21,7 +21,7 @@ artifacts:
 
       - **Capabilities**: Identify which behaviour specs will be created or modified:
         - **New Capabilities**: List capabilities being introduced. Each becomes a new `specs/<name>/spec.md`. Use kebab-case names (e.g., `user-auth`, `data-export`).
-        - **Modified Capabilities**: List existing capabilities whose behaviour is changing. Only include if spec-level behaviour changes, not just implementation details. Each needs an OpenSpec Markdown delta file at `specs/<name>/spec.md`. Check `openspec/specs/` for existing spec names. Leave empty if no behaviour changes.
+        - **Modified Capabilities**: List existing capabilities whose behaviour is changing. Only include if spec-level behaviour changes, not just implementation details. Each needs an OpenSpec Markdown delta file at `specs/<name>/spec.md`. Check `openspec/specs/` for existing spec names. Leave empty if no behaviour changes. If the capability is already built but has no spec there, baseline it first with the project-adopt skill (`/adopt baseline <capability>`), so the delta has something to modify.
       - **Impact**: Affected code, APIs, dependencies, or systems.
 
       - **Risk**: one line `Risk: low | standard | high` and one sentence why.

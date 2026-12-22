@@ -13,10 +13,7 @@ You do three things: say what you want, answer questions, say "go". The harness 
 
 ## Setup (once per project)
 
-You need `git`, `python3`, `node` and Claude Code. The harness folder must sit next to your project folder.
-
-> Project already has a `.claude/` or `openspec/` folder? Stop. The copy in step 2 overwrites files in them.
-> Ask Claude to merge instead: *"Merge the harness from ../dev-harness-claude into this project, keep my settings."*
+You need `git`, `python3`, `node` and Claude Code. Any language, new or existing project.
 
 **1. Install OpenSpec** (once per computer)
 
@@ -24,38 +21,33 @@ You need `git`, `python3`, `node` and Claude Code. The harness folder must sit n
 npm install -g @fission-ai/openspec
 ```
 
-**2. Copy the harness in**
+**2. Install the harness into your project** (run this in the `dev-harness-claude` folder)
 
 ```bash
-H=../dev-harness-claude
-cp -a $H/openspec $H/.claude .
-mkdir -p scripts docs
-cp $H/scripts/*.sh scripts/
-cp $H/docs/facts.md $H/docs/fact.example.json docs/
-chmod +x scripts/*.sh .claude/hooks/*.sh
-openspec init --tools claude
+bash scripts/install.sh ../my-project
 ```
 
-**3. Pick your stack**
+It never overwrites your files. If it lists conflicts, nothing was written: follow its last line.
+It also finds your stack. See a `!` line? Tell Claude in step 4, it will sort it out.
 
-```bash
-$H/scripts/stack.sh list
-$H/scripts/stack.sh init backend-fastapi frontend-tanstack
-```
-
-**4. Commit**
+**3. Commit** (in your project)
 
 ```bash
 git add -A && git commit -m "Add harness"
 ```
 
-**5. Start Claude Code in the project and type**
+**4. Start Claude Code in your project and type ONE of these**
 
-```
-/bootstrap An app where small shops track orders. FastAPI + TanStack.
-```
+| Your project | Type |
+|---|---|
+| New, no code yet | `/bootstrap An app where small shops track orders.` |
+| Has code already (PRD or not) | `/adopt` |
 
-It asks a few questions, then writes `PRD.md` and `AGENTS.md`. Read the epic list in `PRD.md`. Then tell Claude: `commit this`.
+- `/bootstrap` asks a few questions, then writes `PRD.md`.
+- `/adopt` lists what your product really does, compares it with your PRD, and asks what to do about the differences.
+  If you had a PRD, the new one is `PRD.md.new`. Read it, then type: `use the new PRD, keep the old one as docs/PRD-original.md`.
+
+Then tell Claude: `commit this`.
 
 ✅ **Setup done.** You never repeat this for this project.
 
@@ -135,6 +127,8 @@ Where are we? Check openspec list, the open tasks, and scripts/task.sh status. T
 | `open question, settle it with the grill-me skill` | `/grill-me <change-name>` |
 | `a dispatch is already open` | Tell Claude: `check the open dispatch, then end or abort it` |
 | `Blocked: direct edit` | Normal. Claude tried to skip the workers. It corrects itself. |
+| `NOTHING CHECKED` | Tell Claude: `run scripts/stack.sh detect --write and add my test command` |
+| `KNOWN ...` | A check that was broken before. Fix it when you can, it hides new failures. |
 | Same task failed again and again | The plan is wrong, not the code. `/grill-me <change-name>` |
 
 ---
@@ -145,6 +139,8 @@ Where are we? Check openspec list, the open tasks, and scripts/task.sh status. T
 |---|---|
 | Typo, one-line fix | No harness. Tell Claude: `small fix, edit it directly: ...` |
 | One feature | The 4 steps above |
+| Change something that existed before the harness | The 4 steps. It first writes down how it works today |
+| Code was written without the harness | `/adopt refresh` |
 | Several features that belong together | An epic, below |
 
 ### Epic: three commands, repeat the last one

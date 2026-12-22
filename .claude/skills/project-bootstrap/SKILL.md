@@ -1,6 +1,6 @@
 ---
 name: project-bootstrap
-description: Bootstrap a new project's planning docs from a short interview, producing PRD.md with the stack broken into epics, AGENTS.md, ARCHITECTURE, DESIGN, DOMAIN, SECURITY, TESTING, an OpenAPI skeleton and OpenSpec project context. Use when starting a project, or when the user asks for a PRD, epics breakdown, or project docs for the harness.
+description: Bootstrap a new project's planning docs from a short interview, producing PRD.md with the stack broken into epics, AGENTS.md, ARCHITECTURE, DESIGN, DOMAIN, SECURITY, TESTING, an OpenAPI skeleton and OpenSpec project context. Use when starting a new project (for a repo that already has product code use project-adopt), or when the user asks for a PRD, epics breakdown, or project docs for the harness.
 ---
 
 # Project bootstrap
@@ -19,14 +19,16 @@ Turn a few answers about the product into a consistent set of planning docs that
 
 ## Step 1: Inspect
 
-Check which of these already exist: `PRD.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.harness/stack.json`, `api/`, `openspec/config.yaml`, and manifests (`go.mod`, `pyproject.toml`, `package.json`). Existing code is evidence: read manifests and the top-level layout so the stack question can be answered by confirming, not asking.
+Check which of these already exist: `PRD.md`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `.harness/stack.json`, `api/`, `openspec/config.yaml`, and any code or manifests.
+
+If the repo already has product code (more than scaffolding), stop and use the `project-adopt` skill instead: it starts from what is built.
 
 ## Step 2: Interview
 
 Ask at most one round with AskUserQuestion (max 4 questions), then one free-text follow-up only if the product is still unclear. Cover:
 
 1. **Product**: one or two sentences, who uses it, what outcome they get. Free text.
-2. **Stack**: no default. If code or `.harness/stack.json` already shows it, confirm in one line. Otherwise ask, offering the parts from `scripts/stack.sh list` (one backend, plus a frontend or none), for example FastAPI + TanStack or Go + TanStack. If their stack is not listed (Django, NestJS, Rails, ...), do not guess commands: add a new part by copying the closest one in `stacks/` (see `stacks/README.md`) and fill it from what they tell you, with `TODO(question)` for anything unknown. Parts are recommendations; the user can change anything in `.harness/stack.json`. Also ask hosting and datastore.
+2. **Stack**: any stack works; there is no default. Take what they name, or confirm what scaffolding shows. If they want advice, suggest one and say why. Also ask hosting and datastore. Never invent commands for `.harness/stack.json` (see Step 4).
 3. **Scope shape**: MVP only, or MVP plus later phases. Whether there are multiple user roles.
 4. **Constraints**: compliance, data residency, offline, self-hosted or local-only LLM, team size, deadline.
 
@@ -76,7 +78,7 @@ Write only what needs judgement; everything else is copied or deferred.
 
 | File | Source |
 |---|---|
-| `.harness/stack.json` | run `<harness clone>/scripts/stack.sh init <backend part> [<frontend part>]` from the project root. It also copies part-specific helper files (for example `scripts/export_openapi.py`) and prints the part's recommendations; relay them briefly, do not enforce them. Do not hand-write the file. |
+| `.harness/stack.json` | manifests exist: `bash scripts/stack.sh detect --write`. No code yet, and `<harness clone>/scripts/stack.sh list` has a part for the stack: `<harness clone>/scripts/stack.sh init <part>[@dir]...`, and relay its recommendations briefly. Otherwise leave it out: the first E01 story creates the project files with the stack's own generator and then runs `detect --write`; say so in E01's scope. |
 | `api/openapi.yaml` | optional: only if the project defines its API with OpenAPI, copy `templates/openapi.yaml` and set only the title. No invented endpoints. Skip for other API styles. |
 | `docs/facts.md`, `docs/fact.example.json`, `scripts/*.sh`, `.claude/hooks/*.sh`, `.claude/agents/*.md`, `.claude/settings.json` | harness copies. Do not edit them. |
 | `docs/ARCHITECTURE.md`, `DESIGN.md`, `DOMAIN.md`, `SECURITY.md`, `TESTING.md` | `templates/`. Empty stubs. Do not fill them now. |
@@ -94,7 +96,7 @@ Before reporting, check (read only the files you wrote):
 - Every epic ID in the PRD is spelled the same everywhere it appears.
 - The stack in `AGENTS.md` equals the stack in the PRD.
 - `openspec/config.yaml` and `AGENTS.md` point to the PRD's operating constraints and do not repeat them.
-- The stack named in the PRD and `AGENTS.md` matches `.harness/stack.json`.
+- The stack named in the PRD and `AGENTS.md` matches `.harness/stack.json`, if it exists.
 - Count the `TODO(question)` markers per file.
 
 ## Step 6: Report

@@ -26,7 +26,7 @@ from pathlib import Path
 change, root = Path(sys.argv[1]), sys.argv[2]
 text = (change / "tasks.md").read_text()
 spec_text = "\n".join(p.read_text() for p in change.glob("specs/**/*") if p.is_file())
-path = os.pathsep.join([os.path.join(root, ".venv", "bin"), os.path.join(root, "node_modules", ".bin"), os.environ.get("PATH", "")])
+path = os.pathsep.join([os.path.join(root, ".venv", "bin"), os.path.join(root, ".venv", "Scripts"), os.path.join(root, "node_modules", ".bin"), os.environ.get("PATH", "")])
 
 tasks, cur = {}, None
 for line in text.splitlines():

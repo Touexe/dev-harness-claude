@@ -19,7 +19,7 @@ if [ "${1:-}" = "--check" ]; then MODE=check; shift; fi
 
 PROFILE=".harness/stack.json"
 if [ ! -f "$PROFILE" ]; then
-  echo "fix.sh: no $PROFILE, skipped (run scripts/stack.sh init <part>...)" >&2
+  echo "fix.sh: no $PROFILE, skipped (run scripts/stack.sh detect --write)" >&2
   exit 0
 fi
 
@@ -30,15 +30,19 @@ from pathlib import Path
 mode, root, files = sys.argv[1], sys.argv[2], [f for f in sys.argv[3:] if Path(f).is_file()]
 prof = json.loads(Path(".harness/stack.json").read_text())
 env = dict(os.environ)
-env["PATH"] = os.path.join(root, "node_modules", ".bin") + os.pathsep + env.get("PATH", "")
-env["PATH"] = os.path.join(root, ".venv", "bin") + os.pathsep + env["PATH"]
+base = env.get("PATH", "")
 
 status = 0
 for entry in prof.get("fix", []):
     cmd = entry.get(mode)
     if not cmd:
         continue
-    mine = [f for f in files if any(fnmatch.fnmatch(os.path.basename(f), g) or fnmatch.fnmatch(f, g)
+    d = entry.get("dir", ".")  # commands run in the entry's folder, on the files under it
+    local = [os.path.relpath(f, d).replace(os.sep, "/") for f in files]
+    local = [f for f in local if not f.startswith("../")]
+    env["PATH"] = os.pathsep.join([os.path.join(root, p, *b) for p in dict.fromkeys([d, "."])
+                                   for b in ((".venv", "bin"), (".venv", "Scripts"), ("node_modules", ".bin"))] + [base])
+    mine = [f for f in local if any(fnmatch.fnmatch(os.path.basename(f), g) or fnmatch.fnmatch(f, g)
                                     for g in entry["glob"])]
     if not mine:
         continue
@@ -47,7 +51,7 @@ for entry in prof.get("fix", []):
         print(f"fix.sh: {first} not found, skipped {len(mine)} file(s)", file=sys.stderr)
         continue
     quoted = " ".join(shlex.quote(f) for f in mine)
-    r = subprocess.run(["bash", "-c", cmd.replace("{files}", quoted)], env=env,
+    r = subprocess.run(["bash", "-c", cmd.replace("{files}", quoted)], env=env, cwd=d,
                        capture_output=True, text=True)
     if r.returncode != 0:
         status = 1

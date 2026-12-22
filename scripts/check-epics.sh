@@ -5,7 +5,7 @@
 # exit 0 = valid, 1 = problems (printed), 2 = usage
 #
 # Rules: unique ids E01..; every epic has Outcome, In scope, Out of scope, Depends on, UI impact, Risk and
-# at least one candidate story; dependencies exist and point backwards only (so no cycles); E01 depends on
+# at least one candidate story (not needed once done or cut); dependencies exist and point backwards only (so no cycles); E01 depends on
 # nothing; outcomes must not be a layer ("Backend", "Frontend", "Database", "API", "UI" alone). Status is
 # planned|active|done|cut|deferred; cut and deferred epics need a Reason; a live epic cannot depend on a cut one.
 set -uo pipefail
@@ -73,7 +73,7 @@ for idx, (eid, name, block) in enumerate(epics):
                 errs.append(f"{eid}: {st} epic needs a '- **Reason:**' line")
     stories = re.search(r"Candidate stories:\*\*\s*\n((?:[ \t]+- .+\n?)+)", block)
     if not stories:
-        if status.get(eid) != "cut":
+        if status.get(eid) not in {"cut", "done"}:
             errs.append(f"{eid}: needs at least one candidate story")
     elif "{{" in stories.group(1):
         errs.append(f"{eid}: candidate stories still have placeholders")
