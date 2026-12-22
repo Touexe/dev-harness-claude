@@ -1,0 +1,509 @@
+name: intent-driven
+version: 1
+description: Intent-driven OpenSpec workflow - proposal -> Gherkin-style specs -> design -> adr -> tasks
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Initial proposal document outlining the change
+    template: proposal.md
+    instruction: >
+      Create the proposal document that establishes WHY this change is needed.
+
+
+      Sections:
+
+      - **Why**: 1-2 sentences on the problem or opportunity. What problem does
+      this solve? Why now?
+
+      - **What Changes**: Bullet list of changes. Be specific about new
+      capabilities, modifications, or removals. Mark breaking changes with
+      **BREAKING**.
+
+      - **Capabilities**: Identify which behaviour specs will be created or modified:
+        - **New Capabilities**: List capabilities being introduced. Each becomes a new `specs/<name>/spec.md`. Use kebab-case names (e.g., `user-auth`, `data-export`).
+        - **Modified Capabilities**: List existing capabilities whose behaviour is changing. Only include if spec-level behaviour changes, not just implementation details. Each needs an OpenSpec Markdown delta file at `specs/<name>/spec.md`. Check `openspec/specs/` for existing spec names. Leave empty if no behaviour changes.
+      - **Impact**: Affected code, APIs, dependencies, or systems.
+
+      - **Risk**: one line `Risk: low | standard | high` and one sentence why.
+      It decides how much checking the change gets: low skips the per-task
+      review, standard gets one review of each task diff by the model that did
+      not write it, high gets a second reviewer and senior-qa boundary tests. High means
+      auth, money, personal data, secrets, data migration, a public contract
+      change, crossing services, or hard to undo. When unsure, standard.
+      Risk: high always makes the design TIER: FULL (see the design step).
+
+
+      IMPORTANT: The Capabilities section is critical. It creates the contract
+      between proposal and specs phases. Research existing specs before filling
+      this in. Each capability listed here will need a corresponding spec file.
+
+
+      Durable architectural decisions worth carrying across changes are
+      distilled into ADR files at <repo>/adr/ by a later step after design.
+
+
+      Keep it concise (1-2 pages). Focus on the "why" not the "how" -
+      implementation details belong in design.md.
+
+
+      This is the foundation - specs, design, adr, and tasks all build on this.
+    requires: []
+  - id: specs
+    generates: specs/**/*.md
+    description: Detailed specifications for the change
+    template: spec.md
+    instruction: >
+      Create specification files that define WHAT the system should do.
+
+
+      Create one spec file per capability listed in the proposal's Capabilities
+      section.
+
+      - New capabilities: use the exact kebab-case name from the proposal
+      (specs/<capability>/spec.md).
+
+      - Modified capabilities: use the existing spec folder name from
+      openspec/specs/<capability>/ when creating the delta spec at
+      specs/<capability>/spec.md.
+
+
+      Delta operations (use ## headers):
+
+      - **ADDED Requirements**: New capabilities
+
+      - **MODIFIED Requirements**: Changed behavior - MUST include full updated
+      content
+
+      - **REMOVED Requirements**: Deprecated features - MUST include **Reason**
+      and **Migration**
+
+      - **RENAMED Requirements**: Name changes only - use FROM:/TO: format
+
+
+      Format requirements:
+
+      - Each requirement: `### Requirement: <name>` followed by description
+
+      - Use SHALL/MUST for normative requirements (avoid should/may)
+
+      - Each scenario: `#### Scenario: <name>` with WHEN/THEN format
+
+      - **CRITICAL**: Scenarios MUST use exactly 4 hashtags (`####`). Using 3
+      hashtags or bullets will fail silently.
+
+      - Every requirement MUST have at least one scenario.
+
+
+      MODIFIED requirements workflow:
+
+      1. Locate the existing requirement in openspec/specs/<capability>/spec.md
+
+      2. Copy the ENTIRE requirement block (from `### Requirement:` through all
+      scenarios)
+
+      3. Paste under `## MODIFIED Requirements` and edit to reflect new behavior
+
+      4. Ensure header text matches exactly (whitespace-insensitive)
+
+
+      Common pitfall: Using MODIFIED with partial content loses detail at
+      archive time.
+
+      If adding new concerns without changing existing behavior, use ADDED
+      instead.
+
+
+      Example:
+
+      ```
+
+      ## ADDED Requirements
+
+
+      ### Requirement: User can export data
+
+      The system SHALL allow users to export their data in CSV format.
+
+
+      #### Scenario: Successful export
+
+      - **WHEN** user clicks "Export" button
+
+      - **THEN** system downloads a CSV file with all user data
+
+
+      ## REMOVED Requirements
+
+
+      ### Requirement: Legacy export
+
+      **Reason**: Replaced by new export system
+
+      **Migration**: Use new export endpoint at /api/v2/export
+
+      ```
+
+
+      Specs should be testable - each scenario is a potential test case.
+    requires:
+      - proposal
+  - id: design
+    generates: design.md
+    description: Technical design document with implementation details
+    template: design.md
+    instruction: >
+      Create the design document that explains HOW to implement the change.
+
+
+      1. TRIAGE first. The tier decides how much design this change gets and
+      which worker model implements it, so keep it honest. Check each trigger
+      against the code, not memory:
+
+      - T1 Components: a new component (module, service, process, worker), or
+      a change across 3+ components with directed relationships
+
+      - T2 State: new or changed persistent state, caches, or a state machine
+      with 3+ states
+
+      - T3 Concurrency: background work, async pipelines, timers, retries,
+      anything that can run concurrently or out of order
+
+      - T4 Boundaries: stored data format or schema, migration, a public or
+      shared interface (API, package exports, events), a new external
+      dependency or system
+
+      - T5 Volume: data or work that can grow without a fixed bound (lists,
+      queues, logs, history, uploads)
+
+      - T6 Risk: security, auth, money, personal data, data loss; also any
+      proposal with Risk: high
+
+      No trigger applies: `TIER: LIGHT`. Write only Triage, Context, Decisions,
+      Assumptions and Open Questions, a few lines each; leave out Goals,
+      Risks and Migration Plan. Any trigger applies: `TIER: FULL`, write every
+      section. When unsure whether a trigger applies, it applies. Put the tier
+      on its own line exactly as `TIER: LIGHT` or `TIER: FULL` (scripts read
+      it), and
+      under `## Triage` one line per trigger: T1..T6, applies or not, and the
+      reason with a `path:line` where the code shows it. If T6 applies but
+      the proposal does not say Risk: high, raise the Risk line in the
+      proposal too.
+
+
+      2. GROUND claims, cheaply. Every claim in Context or Decisions about how
+      existing code behaves (what a function accepts or returns, what a file
+      holds, that something does not exist) cites the `path:line` range you
+      read it at. Read code only for claims a Decision rests on, and only as
+      far as one short read settles them. Any claim you did not check goes
+      under `## Assumptions`, never in the text as fact, as one entry each:
+      an id (A1, A2, ...), the claim, the exact command or file and line
+      range that would settle it, and the Decisions or tasks that depend on
+      it (or `none`). A senior-dev worker checks each assumption with dependents
+      in its own task before the work that relies on it (see the tasks
+      step), so do not spend this session's tokens confirming them. Write
+      `None` when every claim is cited.
+
+
+      Prior decisions (read existing ADRs first):
+
+      Before writing, list every file in <repo>/adr/. Build the supersession
+      graph from each ADR's Supersedes field - an ADR is no longer in force if
+      a later ADR's Supersedes points at it. Only the currently-in-force ADRs
+      (accepted, not superseded) constrain this design. Older superseded ADRs
+      are historical context only and MUST NOT be treated as live commitments.
+      New design choices MUST be coherent with the in-force set. If a current
+      ADR needs to be revisited, do not propose modifying it; flag it under
+      Open Questions and let the adr step record a new superseding ADR.
+
+
+      Sections (FULL; LIGHT writes only the ones named in TRIAGE):
+
+      - **Triage**: the TIER line and one line per trigger (see 1)
+
+      - **Context**: Current state and constraints the approach needs, each
+      claim about existing code with its `path:line`. Point to proposal.md
+      instead of restating it.
+
+      - **Goals / Non-Goals**: What this design achieves and explicitly excludes
+
+      - **Decisions**: Key technical choices with rationale (why X over Y?).
+      Include alternatives considered for each decision.
+
+      - **Assumptions**: unchecked claims as A1, A2, ... (see 2), or `None`
+
+      - **Risks / Trade-offs**: Known limitations, things that could go wrong.
+      Format: [Risk] -> Mitigation
+
+      - **Migration Plan**: Steps to deploy, rollback strategy (if applicable)
+
+      - **Open Questions**: Outstanding decisions or unknowns to resolve.
+      Include any in-force ADRs that this design suggests revisiting; the adr
+      step will record the supersession.
+
+
+      Focus on architecture and approach, not line-by-line implementation.
+
+      Reference the proposal for motivation and specs for requirements.
+
+
+      Skills and contracts:
+
+
+      - Read the decision skills listed in AGENTS.md under "Skills" (visual
+      direction, frontend architecture, API and package design). For each one
+      that applies, record the resulting decisions under Decisions with a short
+      reason. Write decisions and reasons only; do not copy skill text.
+
+      - For UI changes, record the visual direction here (colors, type,
+      spacing, component patterns) so later steps do not re-decide it.
+
+      - For changes that cross the frontend/backend boundary, define the API
+      contract here (endpoints, request and response shapes, error shape) in
+      whatever form the project uses, such as an API spec or typed schemas.
+      Generated files (stubs, exported specs, client types) are never
+      hand-written.
+
+
+      Good design docs explain the "why" behind technical decisions.
+    requires:
+      - proposal
+  - id: adr
+    generates: adr.md
+    description: Per-change ADR review manifest and durable decision handoff
+    template: adr.md
+    instruction: >
+      Complete ADR review for this change by writing a concise manifest at
+      openspec/changes/<change>/adr.md. This change-local file is the artifact
+      completion marker for the adr step. Existing files under <repo>/adr/ are
+      required context for the review, but they MUST NOT satisfy completion for
+      a new change.
+
+
+      If the change introduces a major durable architectural decision, also
+      create an Architecture Decision Record under <repo>/adr/. The path
+      <repo>/adr/ means the target repository's top-level adr/ folder beside
+      openspec/, not any folder inside openspec/. Repository-level ADR files
+      persist across changes and MUST be written outside openspec/.
+
+
+      IRON RULE - ADRs are immutable once accepted. You MUST NOT edit a prior
+      ADR file under any circumstance, not its Status, not its body, not its
+      date. To change a previously accepted decision, record a NEW ADR whose
+      Status is "accepted, supersedes ADR-NNNN" and whose `Supersedes:` field
+      names the prior one. Design consumers derive what is currently in force
+      by walking Supersedes links across the folder. The prior ADR's contents
+      stay frozen as a historical record.
+
+
+      Process:
+
+      1. Read every existing ADR in <repo>/adr/. Build the supersession graph
+      from each ADR's Supersedes field. Note the highest sequence number in
+      use.
+
+      2. Re-read design.md. Identify decisions that meet ALL of these:
+
+      - Establish a long-term architectural commitment (pattern, technology,
+      boundary, contract) - not a tactical implementation detail.
+
+      - Will affect future changes beyond this one.
+
+      - Either aren't already captured by a currently-in-force ADR, OR
+      intentionally diverge from one. If diverging, the new ADR supersedes the
+      prior.
+
+      3. For each qualifying decision, create a NEW repository-level file at
+      <repo>/adr/NNNN-kebab-title.md, where NNNN is a 4-digit sequence one
+      greater than the highest existing. Include title, Status, Date, optional
+      Supersedes, and MADR-short sections: Context, Decision, and
+      Consequences. If this decision replaces a prior in-force ADR, set Status to
+      "accepted, supersedes ADR-NNNN", populate the `Supersedes:` field, and
+      explain in Context why the prior decision is being revisited. Do NOT
+      touch the prior ADR's file.
+
+      4. Write openspec/changes/<change>/adr.md using the template. The
+      manifest MUST state that ADR review completed for this change, list the
+      in-force ADR context reviewed, and reference every repository-level ADR
+      file created for this change. It MUST NOT duplicate full Context,
+      Decision, or Consequences content from repository-level ADR files.
+
+      A TIER: LIGHT design has no boundary, state or component trigger, so it
+      rarely meets the bar: check Decisions against the in-force ADRs for
+      conflicts and normally write the "none introduced" manifest.
+
+
+      5. If nothing meets the bar, do not invent ADRs. The manifest MUST
+      explicitly state that no major durable architectural decisions were
+      introduced and no new repository-level ADR files were created.
+
+
+      Filename convention: NNNN-kebab-title.md (e.g.,
+      0042-use-postgres-for-catalog.md). Sequence is monotonic across the
+      whole repo and never reused.
+    requires:
+      - design
+  - id: tasks
+    generates: tasks.md
+    description: Implementation checklist with trackable tasks
+    template: tasks.md
+    instruction: >
+      Create the task list that breaks down the implementation work.
+
+
+      **IMPORTANT: Follow the template below exactly.** The apply phase parses
+      checkbox format to track progress. Tasks not using `- [ ]` won't be
+      tracked.
+
+
+      Guidelines:
+
+      - Group related tasks under ## numbered headings.
+
+      - Each task MUST be a checkbox: `- [ ] X.Y Task description`.
+
+      - Tasks should be small enough to complete in one session.
+
+      - Order tasks by dependency (what must be done first?).
+
+      - If implementation changes behaviour specs, include a task to run
+      `openspec validate <change> --type change --strict` before archive.
+
+
+      Task shape. Subagents with no chat history execute these tasks, so each
+      task must be doable from its own text plus the files it names:
+
+
+      - Keep the checkbox line exactly as `- [ ] X.Y Task description`. Under
+      it, add indented lines: Agent, Spec, Files, Context, Done when, Depends
+      on (see the template).
+
+      - Size: one behavior (1 to 3 spec scenarios), 1 to 4 files named by
+      exact path, one implementer run, and a check the implementer can run
+      itself.
+
+      - Files: every path the task may create or change, each in backticks
+      (`dir/` with a trailing slash allows everything under it; a glob such
+      as `internal/api/*_test.go` also works). After each run
+      scripts/scope-check.sh compares the diff with this line and flags any
+      other file, so list test files, fixtures and regenerated files the task
+      produces. A read-only task writes `Files: none`. The task's fact file is
+      always allowed and is not listed.
+
+      - Assumptions: for each design.md Assumptions entry that has dependents,
+      add a verify task placed before the first task that relies on it:
+      `- [ ] X.Y Verify A<n>: <claim>`, Agent: senior-dev, Spec: `n/a
+      (assumption A<n>)`, Files: none, Context: the claim and what depends on
+      it, Done when: run `<the command from the entry>` (or read the named
+      lines) and record confirmed or disproved in the fact file with one
+      verbatim evidence line. List the verify task under the dependents'
+      Depends on. Entries with no dependents get no task.
+
+      - TIER: LIGHT changes
+      normally have no Agent: principal-dev tasks: a task that needs a new contract,
+      type or schema means T4 applies, so re-triage the design to FULL
+      instead.
+
+      - Order: contract, types and schema first (Agent: principal-dev,
+      which runs on Opus), then one senior-dev task per behavior that writes that
+      scenario's tests and the implementation together, then wiring last as its
+      own task. Use senior-qa only when the proposal says Risk: high, or for a
+      test that spans components (integration, API contract, end to end). Do not
+      add a separate test task per scenario.
+
+      - Context: 2 to 5 bullets of rules from design.md and the constraint
+      skills in AGENTS.md that apply to this task, plus a pointer to the full
+      skill. Do not require the implementer to load a skill.
+
+      - Done when: name the new tests (one per scenario) and 1 to 3 existing
+      tests or test files that cover the code the task touches (find them by
+      grepping the file names), so the implementer has a pass-or-fail target.
+      If none exist, write 'no existing tests cover these files'.
+
+      - Tests: one per named scenario plus at most 2 edge cases the spec lists.
+      Each asserts observable behavior and would fail if that behavior broke. No
+      tests of getters, pass-through code or implementation details.
+
+      - Never leave a design decision inside a task. If one is missing, put it
+      in design.md or an ADR first.
+
+      - For UI changes, end with review tasks (audit, polish, accessibility)
+      assigned to Agent: principal-dev.
+
+      - If a group has more than about 8 tasks, the change is too big. Flag it
+      so it can be split.
+
+      - Before you finish, check the plan against reality, because every gap
+      found later costs a full dispatch, gate and review cycle: (1) run
+      `bash scripts/plan-check.sh <change-dir>` and fix every ERROR; (2) for each
+      signature, type or API the design or an ADR locks, confirm in design.md
+      that the mechanism it describes can actually be built with that exact
+      signature (for example, a wrapper cannot intercept a handler if the locked
+      function only receives a mux); (3) every spec scenario that the tasks
+      cover must state the observable outcome for error cases too (status,
+      stored or replayed, message); add the missing scenario to the spec rather
+      than leaving it to the implementer; (4) any fixture, message string or
+      sample data a test compares against is written out in the task or in a
+      file it names, never invented by the implementer.
+
+
+      Reference specs for what to build, design for how to build it, and
+      <repo>/adr/ for durable architectural commitments to honor.
+
+      Each task should be verifiable - you know when it's done.
+    requires:
+      - specs
+      - adr
+apply:
+  requires:
+    - tasks
+  tracks: tasks.md
+  instruction: |
+    Read context files, run `bash scripts/plan-check.sh <change-dir>` once and fix
+    or report every ERROR before dispatching anything (a bad Done when command or
+    a missing dependency otherwise surfaces as a failed review). Then work through
+    pending tasks in dependency order. You are
+    the orchestrator: do not write product code in this session. For each pending
+    task read its Agent line and act on it:
+
+    - senior-dev, senior-qa or principal-dev: commit first (a dirty tree is
+      refused), run `bash scripts/task.sh begin <agent> <task id> <change-dir>`,
+      and start that subagent with the prompt it prints. Do not pass a model and
+      do not paste the task: the agent reads it from tasks.md. When the agent has
+      returned (wait for it if it runs in the background), run
+      `bash scripts/task.sh end` (`end failed` if it gave up). Run one dispatch at
+      a time. Then run test-runner (scripts/gate.sh) and commit.
+    - Review only after the gate is green and the work is committed, by the
+      proposal's Risk line: low skips the per-task review. Standard: a senior-dev
+      or senior-qa task goes to adversarial-reviewer (same begin and end around
+      it), a principal-dev task to spec-reviewer (no begin or end), so the
+      reviewer is never the author's model. High: a senior-dev or senior-qa task
+      gets both reviewers. Act only on findings marked BLOCKER. Record NOTEs as
+      clues in the fact file and never start a fix round for them.
+    - If `end` exits 7 (lint problems remaining), do not commit and do not
+      commit around the hook. Begin the same task again as a fix round, giving
+      the agent only the lint output; the dirty tree is allowed for that task. A
+      lint-only fix round needs no review.
+    - Mark a task complete only when its checks pass, its fact file validates
+      (scripts/facts.sh validate) and no BLOCKER is open. After two failed rounds on one task, take it over
+      with principal-dev. If that fails too, stop and tell the user.
+    - `end` exit 4 means the fact file is missing or invalid: commit the rest,
+      begin the task again and ask only for the fact file.
+    - `end` exit 5 means the run changed files outside the task's Files line (the
+      report lists them). Before the gate, decide each one: a file the task
+      really needs (a test helper, a regenerated file) goes onto the Files line
+      in tasks.md; anything else is reverted with `git restore <path>` or, for
+      a new file, deleted. Reverting is enough when the rest still meets Done
+      when; otherwise dispatch the same task again saying which files are off
+      limits. Do not review a diff that still has out-of-scope files.
+    - A verify task whose fact says an assumption is disproved, or any run that
+      shows a design decision or the triage is wrong: stop the tasks that depend
+      on it. Amend design.md (re-triage: a LIGHT design may become FULL), then
+      fix the affected tasks and re-run plan-check before dispatching again.
+    - A pending task with no Agent line: ask which agent it needs; do not guess.
+    - A small fix outside any task: ask the user before using the marker.
+
+    Do not acknowledge facts task by task. Before archive run scripts/facts.sh pending
+    once, decide the few items that need action, then close the rest with one
+    scripts/facts.sh ack-all <change-dir> "<decision>" call. Also run security-reviewer once. Then hand the
+    archive to the closeout-clerk subagent; do not archive in this session.
+    Pause if you hit blockers or need clarification.

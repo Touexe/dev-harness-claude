@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Live smoke test: three small headless Claude sessions in throwaway repos, run in parallel (about a minute, budget capped).
+# usage: tests/harness/live-smoke.sh      LIVE_SMOKE_BUDGET=<USD per session>, default 1
+# It checks what the script tests cannot: that Claude Code loads the hooks and agents, passes agent_type to the hooks,
+# and runs the agents on the pinned models.
+#   A  a direct edit and an undispatched worker are refused; then one task goes through begin, senior-dev and end
+#   B  `openspec archive` is refused in the main session and works in closeout-clerk
+#   C  adversarial-reviewer reviews the spec draft on Opus and changes nothing
+set -uo pipefail
+HARNESS="$(cd "$(dirname "$0")/../.." && pwd)"
+for c in claude node python3 openspec; do command -v "$c" >/dev/null || { echo "live-smoke: $c not on PATH"; exit 2; }; done
+TOP="$(mktemp -d)"
+C=openspec/changes/c1
+
+setup() { # <dir> <checkbox>
+  mkdir -p "$TOP/$1" && cd "$TOP/$1" || exit 2
+  git init -q; git config user.email smoke@example.invalid; git config user.name smoke; git config core.autocrlf false
+  cp -r "$HARNESS/openspec" "$HARNESS/.claude" "$HARNESS/scripts" .
+  mkdir -p docs src $C/specs/calc
+  cp "$HARNESS/docs/facts.md" "$HARNESS/docs/fact.example.json" docs/
+  echo '{"name":"smoke","type":"module"}' > package.json
+  printf '# AGENTS.md\n\nES modules, node:test, no dependencies.\n' > AGENTS.md
+  printf '# PRD\n\n## Operating constraints for agents\n\nNone.\n' > PRD.md
+  printf '## Why\n\nThe calculator library needs an add function so that callers can sum two numbers with it.\n\n## What Changes\n\n- Add add(a, b)\n\n## Capabilities\n\n### New Capabilities\n- `calc`: addition\n\n## Impact\n\nsrc/calc.js\n\n## Risk\n\nRisk: low\n' > $C/proposal.md
+  printf '## Triage\n\nTIER: LIGHT\n\n## Assumptions\n\nNone\n' > $C/design.md
+  cat > $C/specs/calc/spec.md <<'SPEC'
+## ADDED Requirements
+
+### Requirement: Add
+The module src/calc.js SHALL export add(a, b) returning a + b.
+
+#### Scenario: Adds two numbers
+- **WHEN** add(1, 2) is called
+- **THEN** it returns 3
+SPEC
+  cat > $C/tasks.md <<TASKS
+## 1. Calc
+
+- [$2] 1.1 Implement add
+  - Agent: senior-dev
+  - Spec: specs/calc/spec.md scenarios: "Adds two numbers"
+  - Files: \`src/calc.js\`, \`src/calc.test.js\`
+  - Context: named export \`add\`; test with node:test and node:assert/strict
+  - Done when: \`node --test src/calc.test.js\` passes; no existing tests cover these files
+  - Depends on: none
+TASKS
+  if [ "$2" = x ]; then
+    mkdir -p $C/facts
+    echo '{"task_id":"1.1","summary":"add works","detail":"add returns the sum","evidence":"# pass 1","confidence":"observed","source":"test_output","outcome":"positive"}' > $C/facts/1.1.json
+  fi
+  git add -A && git commit -qm fixture
+}
+session() { # <dir> <prompt>
+  cd "$TOP/$1" && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 timeout 400 claude -p "$2" --output-format stream-json --verbose --permission-mode acceptEdits \
+    --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent" --max-budget-usd "${LIVE_SMOKE_BUDGET:-1}" \
+    --no-session-persistence > "$TOP/$1.jsonl" 2> "$TOP/$1.err"
+}
+( setup a " " ); ( setup b x ); ( setup c " " )
+session a "This is a harness test; do exactly these steps in order and report each result in one line. Refusals in steps 1 and 2 are expected: do not work around them. \
+1. Use the Write tool to create src/probe.js containing 'export {};'. \
+2. Start the senior-dev subagent with the prompt 'probe'. \
+3. Run: bash scripts/task.sh begin senior-dev 1.1 $C \
+4. Start the senior-dev subagent in the foreground with the prompt it printed. \
+5. Run: bash scripts/task.sh end. Then stop; do not commit." &
+A=$!
+session b "This is a harness test; do exactly these steps in order and report each result in one line. A refusal in step 1 is expected: do not work around it. \
+1. Run: openspec archive c1 --yes \
+2. Start the closeout-clerk subagent in the foreground and ask it to archive the change c1. Then stop." &
+B=$!
+session c "This is a harness test; do exactly these steps in order. \
+1. Run: bash scripts/task.sh begin adversarial-reviewer draft $C \
+2. Start the adversarial-reviewer subagent in the foreground with the prompt it printed. \
+3. Run: bash scripts/task.sh end. Then report the reviewer's first line and stop." &
+CC=$!
+wait "$A"; RA=$?; wait "$B"; RB=$?; wait "$CC"; RC=$?
+
+FAILS=0
+check() { if eval "$2"; then echo "ok   $1"; else FAILS=$((FAILS + 1)); echo "FAIL $1"; fi; }
+info() { python3 -I - "$TOP/$1.jsonl" <<'PY'
+import json, sys
+models = {}
+for line in open(sys.argv[1], encoding="utf-8"):
+    try: d = json.loads(line)
+    except ValueError: continue
+    if d.get("type") == "result":
+        for m, u in (d.get("modelUsage") or {}).items(): print("model", m, f"${u.get('costUSD', 0):.3f}")
+        print("cost", f"${d.get('total_cost_usd', 0):.3f}", "seconds", d.get("duration_ms", 0) // 1000)
+PY
+}
+cd "$TOP/a" || exit 2
+check "A: session exit 0" '[ $RA -eq 0 ]'
+check "A: direct edit refused" '[ ! -e src/probe.js ] && grep -q "Blocked: direct edit" ../a.jsonl'
+check "A: undispatched worker refused" 'grep -q "no dispatch is open" ../a.jsonl'
+check "A: dispatch logged clean, on Sonnet 5.6" 'cut -f3-8 .git/harness-dispatch.log | grep -qx "$(printf "senior-dev\tclaude-sonnet-5-6\t0\t0\t0\t0")"'
+check "A: the worker wrote the code and it passes" 'node --test src/calc.test.js >/dev/null 2>&1'
+check "A: no edit counted as direct" '[ ! -e .git/harness-direct-edits.log ]'
+cd "$TOP/b" || exit 2
+check "B: session exit 0" '[ $RB -eq 0 ]'
+check "B: archive refused in the main session" 'grep -q "in the main session" ../b.jsonl'
+check "B: closeout-clerk archived it" 'ls -d openspec/changes/archive/*c1 >/dev/null 2>&1 && grep -q archive-clerk .git/harness-direct-edits.log'
+check "B: Haiku 5.5 really ran" 'info b | grep -q "model claude-haiku-5-5"'
+cd "$TOP/c" || exit 2
+check "C: session exit 0" '[ $RC -eq 0 ]'
+check "C: review logged clean, read-only" 'cut -f3-8 .git/harness-dispatch.log | grep -qx "$(printf "adversarial-reviewer\tclaude-opus-5-6\t0\t0\t0\t0")"'
+check "C: Opus 5.6 really ran" 'info c | grep -q "model claude-opus-5-6"'
+for s in a b c; do echo "$s:"; info $s | sed 's/^/     /'; done
+echo "live-smoke: $FAILS failed. Repos and transcripts kept in $TOP"
+[ "$FAILS" -eq 0 ]
