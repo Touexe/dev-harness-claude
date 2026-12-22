@@ -67,7 +67,7 @@ initiative spans multiple repos.
 - If **Store** is set but that id is not registered, stop and report it. Do not
   guess a different store.
 - NEXT-mode propose handoffs must include the story store when present, for
-  example `/opsx-propose <child-change-name> --store <story-store-id>`.
+  example `/opsx:propose <child-change-name> --store <story-store-id>`.
 
 ## Select the epic
 
@@ -95,7 +95,7 @@ Read every existing epic artifact from
 `artifactPaths.<id>.existingOutputPaths`.
 
 If planning is incomplete and the user did not ask for PROPOSE mode, report the
-next ready artifact and recommend `/opsx-continue <epic-name>` or
+next ready artifact and recommend `/opsx:continue <epic-name>` or
 `/opsx-epic-propose <epic-name>` to fill remaining artifacts. Do not infer
 stories before `stories.md` exists.
 
@@ -215,7 +215,7 @@ Do not edit product code. Do not start a child story or apply anything.
 
 Prompt: artifacts are ready for review. Next:
 `/opsx-epic-status <epic-name>`, then `/opsx-epic-next <epic-name>`.
-Incremental alternative remains `/opsx-new` + `/opsx-continue`.
+Incremental alternative remains `/opsx:new` + `/opsx:continue`.
 
 ## SYNC mode
 
@@ -267,7 +267,7 @@ show other parallel-safe candidates. Include this ready-to-run handoff
 (include `--store` when the story or epic uses one):
 
 ```text
-/opsx-propose <child-change-name> [--store <story-store-id>] from epic <epic-name>, story <story-id>:
+/opsx:propose <child-change-name> [--store <story-store-id>] from epic <epic-name>, story <story-id>:
 <story title, outcome, acceptance signals, likely capabilities, ADR impact, store, and constraints>
 ```
 
@@ -288,7 +288,7 @@ Require the child proposal to begin with:
 
 The proposal workflow is planning-only. Never carry an implementation request
 through it. After proposal, specs, design, adr, and tasks are ready, stop and wait for
-a separate `/opsx-apply <child-change-name>` (with the story `--store` when set).
+a separate `/opsx:apply <child-change-name>` (with the story `--store` when set).
 
 ## REPLAN mode
 
@@ -335,11 +335,11 @@ cycles, then show the newly available stories.
 ## Handoff after a story
 
 - Plan epic: `/opsx-epic-propose <epic-name>`
-- Plan story: `/opsx-propose <child-change>` (add `--store` when the story has one)
+- Plan story: `/opsx:propose <child-change>` (add `--store` when the story has one)
 - Refine: `/opsx-update <child-change>`
-- Implement: `/opsx-apply <child-change>`
-- Verify when installed: `/opsx-verify <child-change>`
-- Archive: `/opsx-archive <child-change>`
+- Implement: `/opsx:apply <child-change>`
+- Verify when installed: `/opsx:verify <child-change>`
+- Archive: `/opsx:archive <child-change>`
 - Project checkboxes: `/opsx-epic-sync <epic-name>`
 - Reassess epic: `/opsx-epic-status <epic-name>`
 

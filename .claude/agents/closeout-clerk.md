@@ -1,6 +1,6 @@
 ---
 name: closeout-clerk
-description: Runs the mechanical close-out steps of a change or epic (archive a finished change, sync epic checkboxes, show epic status). Use for /opsx-archive, /opsx-epic-sync and /opsx-epic-status instead of running them in the main session.
+description: Runs the mechanical close-out steps of a change or epic (archive a finished change, sync epic checkboxes, show epic status). Use for /opsx:archive, /opsx-epic-sync and /opsx-epic-status instead of running them in the main session.
 tools: Bash, Read, Edit
 model: claude-haiku-5-5
 effort: medium

@@ -32,5 +32,5 @@ of the initiative. Always create the change with `--schema epic-intent-driven`.
 `grill-me` skill before writing `vision.md`.
 
 After all three artifacts exist, stop and prompt `/opsx-epic-status` then
-`/opsx-epic-next`. Incremental planning remains `/opsx-new --schema epic-intent-driven`
-plus `/opsx-continue`.
+`/opsx-epic-next`. Incremental planning remains `/opsx:new --schema epic-intent-driven`
+plus `/opsx:continue`.

@@ -18,7 +18,7 @@ sticky store for `openspec-propose` if set. Without a store, commands act on
 the nearest local `openspec/` root.
 
 **Input**: Accept an optional epic name, story ID, and the word `start`.
-Without `start`, recommend work and print the standard `/opsx-propose` handoff
+Without `start`, recommend work and print the standard `/opsx:propose` handoff
 (including `--store` when the story has one) without writing files. With
 `start`, plan exactly one selected child story using the installed
 `openspec-propose` skill, then stop before implementation.

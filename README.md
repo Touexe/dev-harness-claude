@@ -6,6 +6,8 @@ the code. Formatting, linting and the mechanical checks are done by scripts, not
 
 This is a variant of dev-harness, which sends implementation to OpenCode models. Nothing here needs OpenCode.
 
+**New here? Start with [docs/QUICKSTART.md](docs/QUICKSTART.md).** This README is the reference.
+
 ## Models
 
 | Role | Runs as | Model | Effort |
@@ -131,7 +133,7 @@ inspired by the architecture of the ARTEX project (AGPL-3.0). Nothing was copied
 
 ## Apply is enforced
 
-`/opsx-apply` is driven by the schema's apply instruction, which makes the main session an orchestrator. Three hooks back
+`/opsx:apply` is driven by the schema's apply instruction, which makes the main session an orchestrator. Three hooks back
 that up. They catch habit and drift; they are not a security boundary, because Bash can still write files.
 
 - **`guard-dispatch.sh`** refuses `senior-dev`, `senior-qa`, `principal-dev` and `adversarial-reviewer` unless
@@ -149,7 +151,7 @@ that up. They catch habit and drift; they are not a security boundary, because B
 
 ## Planning check
 
-Most rework in a real run came from planning gaps found during apply, not from the code: a design the locked signature could not support, a missing error-case scenario, fixture strings left to the implementer, and `Done when` commands that could not run. `scripts/plan-check.sh <change-dir>` catches the mechanical ones for free before any dispatch (missing task fields, unknown `Depends on`, scenario names not in the specs, a command whose program or package script does not exist, `--strict` that already fails, wording that hands a decision to the implementer). `/opsx-apply` runs it first, and the tasks instruction asks for the signature and fixture checks by reading.
+Most rework in a real run came from planning gaps found during apply, not from the code: a design the locked signature could not support, a missing error-case scenario, fixture strings left to the implementer, and `Done when` commands that could not run. `scripts/plan-check.sh <change-dir>` catches the mechanical ones for free before any dispatch (missing task fields, unknown `Depends on`, scenario names not in the specs, a command whose program or package script does not exist, `--strict` that already fails, wording that hands a decision to the implementer). `/opsx:apply` runs it first, and the tasks instruction asks for the signature and fixture checks by reading.
 
 ## Open questions
 
