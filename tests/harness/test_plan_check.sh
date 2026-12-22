@@ -57,4 +57,29 @@ design LIGHT "<!-- - A1: example. Depends: 1.1 -->"
 run bash scripts/plan-check.sh $C
 expect_rc 0
 
+t "open question is an error; None, comments and a deferred non-blocking one pass"
+q() { design LIGHT; printf '\n## Open Questions\n\n%s\n\n## Goals\n\n- not a question\n' "$1" >> $C/design.md; run bash scripts/plan-check.sh $C; }
+q "- Q1: Round or truncate? Blocks: 1.1"
+expect_rc 1
+expect_out "ERROR design.md: open question.*Round or truncate"
+expect_no "not a question"
+q "Should add round?"
+expect_rc 1
+q "None"
+expect_rc 0
+q "<!-- - Q1: example. Blocks: 1.1 -->"
+expect_rc 0
+q "- Q1: Add mul later?
+  Blocks: none. Deferred: next epic"
+expect_rc 0
+q "- Q1: Round? Blocks: 1.1. Deferred: later"
+expect_rc 1
+expect_out "must say .Blocks: none"
+
+t "TODO(question) left in the change is an error"
+echo "TODO(question): which currency?" >> $C/specs/calc/spec.md
+run bash scripts/plan-check.sh $C
+expect_rc 1
+expect_out "spec.md:[0-9]+: TODO"
+
 done_tests

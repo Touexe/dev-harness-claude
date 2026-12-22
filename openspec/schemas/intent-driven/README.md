@@ -116,15 +116,14 @@ openspec schema validate intent-driven
 
 ## Associated Skills
 
-This schema declares its companion skills in `skills.txt`; they are installed automatically by Step 6 of `AGENT_INSTALL.md` into `.agents/skills/`, sourced from [intent-driven-dev/skills](https://github.com/intent-driven-dev/skills).
+The skills this schema uses are in `.claude/skills/` (sources and changes: `.claude/skills/THIRD_PARTY.md`):
 
-- `acceptance-test-authoring` — acceptance-suite setup: Gherkin extraction, effective-spec composition, runners for both stacks, linting, and reports.
-- `architectural-decision-records` — drafting/reviewing ADRs; includes MADR, Nygard, and Y-statement templates.
-- `c4-diagrams` — C4-style architecture diagrams in ASCII or Mermaid.
-- `gherkin-authoring` — writing and reviewing Gherkin/BDD scenarios.
-- `glossary` — keeping domain/technical terms consistent across artifacts.
-- `grill-me` — relentless interviewing to stress-test a plan or design.
-- `openspec-git-discipline` — git hygiene for OpenSpec propose/apply/archive workflows.
-- `spec-as-source` — opt-in workflow making `spec.md` the executable source of truth: fenced-Gherkin authoring, acceptance-first task ordering, and specs/code zone isolation.
+- `architectural-decision-records`: how to write an ADR (adr step)
+- `gherkin-authoring`: how to word scenarios (specs step)
+- `grill-me`: settle Open Questions with the user (design step, and whenever one comes up)
+
+Left out of upstream's list on purpose: `openspec-git-discipline` (forbids the commit before each dispatch), `glossary` (uses
+`glossary/`, this harness uses `docs/DOMAIN.md`), `spec-as-source` and `acceptance-test-authoring` (replace the spec and task
+templates the checks read), and `c4-diagrams` (optional, nothing here needs it).
 
 For more schemas, refer to https://github.com/intent-driven-dev/openspec-schemas.

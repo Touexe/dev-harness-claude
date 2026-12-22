@@ -26,7 +26,8 @@ One line per trigger: applies / does not apply, why, with path:line. -->
 
 ## Open Questions
 
-<!-- Outstanding decisions, including any in-force ADRs that need supersession -->
+<!-- None, or one entry per decision only the user can make (settle them with the grill-me skill):
+- Q1: <question>. Blocks: <decisions/tasks, or none> -->
 
 <!-- LIGHT stops here. FULL also writes the sections below. -->
 

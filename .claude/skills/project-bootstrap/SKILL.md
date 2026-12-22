@@ -99,4 +99,4 @@ Before reporting, check (read only the files you wrote):
 
 ## Step 6: Report
 
-Keep it short: files created (and any `.new` files) and which docs are deferred stubs, the epic list with dependency order, the open TODO count per file with the top 3 questions that block epics, and the next command: `/opsx-epic-propose` for E01. Do not describe each file's contents.
+Keep it short: files created (and any `.new` files) and which docs are deferred stubs, the epic list with dependency order, the open TODO count per file with the top 3 questions that block epics, and the next commands: `/grill-me` if questions block E01, then `/opsx-epic-propose` for E01. Do not describe each file's contents.

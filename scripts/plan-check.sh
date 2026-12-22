@@ -6,7 +6,8 @@
 # ERROR (fix before apply): a task line is missing a required field; Depends on names a task that does not exist;
 #   a Spec scenario name is not found in the change's specs; a Done when command cannot run (program not found,
 #   or a `pnpm|npm|yarn ... <script>` whose package has no such script); design.md has a malformed TIER line;
-#   a design.md assumption with dependents has no `Verify A<n>:` task.
+#   a design.md assumption with dependents has no `Verify A<n>:` task; design.md has an open question that is not
+#   deferred; a TODO(question) is left in the change.
 # WARN (look at it): wording that hands a decision to the implementer; no Done when tests; Files names that do not
 #   exist and are not under a directory that exists; Files with no backticked paths; no TIER line; Agent: principal-dev in a
 #   LIGHT change; a task that depends on an assumption but not on its verify task.
@@ -173,6 +174,26 @@ if design.exists():
             for tid in re.findall(r"\bT?(\d+(?:\.\d+)+)\b", dep.group(1) if dep else ""):
                 if tid in tasks and vid not in tasks[tid]["fields"].get("Depends on", ""):
                     W(tasks[tid], f"depends on assumption {aid} but not on its verify task {vid}")
+
+    sec = re.search(r"^## Open Questions\s*$(.*?)(?=^## |\Z)", dtext, re.M | re.S)
+    if sec:
+        entries = []
+        for line in re.sub(r"<!--.*?-->", "", sec.group(1), flags=re.S).splitlines():
+            if re.match(r"^([-*]|\d+\.)\s", line) or (line.strip() and not entries):
+                entries.append(line.strip())
+            elif line.strip():
+                entries[-1] += " " + line.strip()
+        for q in entries:
+            if re.match(r"^([-*]\s+)?none\b", q, re.I):
+                continue
+            if not re.search(r"\bDeferred:\s*\S", q):
+                errors.append(f"ERROR design.md: open question, settle it with the grill-me skill: {q[:120]}")
+            elif not re.search(r"\bBlocks:\s*none\b", q, re.I):
+                errors.append(f"ERROR design.md: deferred question must say `Blocks: none`: {q[:120]}")
+for p in sorted(change.rglob("*.md")):
+    for n, line in enumerate(p.read_text().splitlines(), 1):
+        if "TODO(question)" in line:
+            errors.append(f"ERROR {p.as_posix()}:{n}: TODO(question) left, settle it with the grill-me skill")
 
 for line in errors + warns:
     print(line)

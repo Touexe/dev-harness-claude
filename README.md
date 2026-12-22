@@ -49,6 +49,9 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
       skills/openspec-epic-management/ epic skill: propose, next, status, sync, replan
       skills/task-breakdown/           skill: small, self-contained tasks for worker subagents
       skills/project-bootstrap/        skill + templates: interview, then PRD.md (stack split into epics) and project docs
+      skills/grill-me/                 settle open questions with the user, write the answers back
+      skills/architectural-decision-records/, gherkin-authoring/, systematic-debugging/
+                                       third-party skills, see skills/THIRD_PARTY.md
       agents/                          the subagents in the table above, models pinned
       commands/opsx-epic-*.md          /opsx-epic-propose, -next, -status, -sync, -replan
       commands/bootstrap.md            /bootstrap: generate PRD.md and supporting docs
@@ -148,6 +151,15 @@ that up. They catch habit and drift; they are not a security boundary, because B
 
 Most rework in a real run came from planning gaps found during apply, not from the code: a design the locked signature could not support, a missing error-case scenario, fixture strings left to the implementer, and `Done when` commands that could not run. `scripts/plan-check.sh <change-dir>` catches the mechanical ones for free before any dispatch (missing task fields, unknown `Depends on`, scenario names not in the specs, a command whose program or package script does not exist, `--strict` that already fails, wording that hands a decision to the implementer). `/opsx-apply` runs it first, and the tasks instruction asks for the signature and fixture checks by reading.
 
+## Open questions
+
+Workers cannot ask you anything, so a question left open becomes a guess in code. Anything only you can decide is written as
+`- Q1: <question>. Blocks: <...>` under `## Open Questions` in design.md, or `TODO(question)` in the PRD and docs. The
+`grill-me` skill (`/grill-me [change or doc]`) first answers what the repo can answer, then asks you the rest one at a time with
+a recommendation, and writes each answer into Decisions, a scenario, the PRD or the domain doc. It runs at the end of the
+design step, before an epic whose PRD questions are open, and when a question comes up during apply. `plan-check.sh` errors
+while a question is open; you can defer one that blocks nothing. It is not the `grill-me` plugin that quizzes you on a codebase.
+
 ## Design tiers, assumptions and scope (from specwright and EGM)
 
 Three checks adapted from the community schemas
@@ -172,7 +184,7 @@ Three checks adapted from the community schemas
 
 - `bash tests/harness/run.sh`: tests for the scripts, the hooks and the agent files. Each test runs in a throwaway git
   repo and no model is called. The test files run in parallel. Runs in the lefthook pre-push hook of this repo only.
-- `bash tests/harness/live-smoke.sh`: three short real sessions in parallel (about $0.40 for the first two; the Opus review adds to it). Checks that Claude Code runs the hooks and agents
+- `bash tests/harness/live-smoke.sh`: five short real sessions in parallel, budget capped. Checks that Claude Code runs the hooks and agents
   as the script tests assume. Run it after changing a hook, an agent file or a model id, or after a Claude Code update.
 - `bash tests/harness/e2e-claude.sh`: headless `claude -p` sessions plan, apply, review and archive a small change in a
   throwaway repo. Uses real Sonnet and Opus tokens, with a budget cap per stage.
@@ -209,8 +221,7 @@ use, run the `explain-usage` skill after a session.
 
 Leave `schema: spec-driven` as the default in `openspec/config.yaml`. Create the epic with
 `--schema epic-intent-driven` and each child change with `--schema intent-driven`.
-The epic skill also needs the skills listed in `openspec/schemas/intent-driven/skills.txt`
-(from intent-driven-dev/skills) for the ADR step.
+The skills the schemas use ship in `.claude/skills/`.
 
 ## Install into a target repo
 

@@ -28,6 +28,9 @@ When stories should land in other registered stores, record each story's
 **Input**: The argument is the epic change name (kebab-case), OR a description
 of the initiative. Always create the change with `--schema epic-intent-driven`.
 
+**Open questions first**: if `PRD.md` has `TODO(question)` items that block this epic, settle them with the
+`grill-me` skill before writing `vision.md`.
+
 After all three artifacts exist, stop and prompt `/opsx-epic-status` then
 `/opsx-epic-next`. Incremental planning remains `/opsx-new --schema epic-intent-driven`
 plus `/opsx-continue`.

@@ -78,6 +78,11 @@ if [ "$(m senior-dev)" != "$(m adversarial-reviewer)" ] && [ "$(m senior-qa)" !=
 if [ "$(m principal-dev)" != "$(m spec-reviewer)" ]; then ok; else bad "spec-reviewer shares principal-dev's model"; fi
 if grep -q '"model": "claude-sonnet-5-6"' "$HARNESS/.claude/settings.json"; then ok; else bad "settings.json model"; fi
 
+t "every skill an agent preloads or the schema lists is in the repo"
+for s in $(sed -n '/^skills:/,/^---/s/^  - //p' .claude/agents/*.md) $(cat "$HARNESS/openspec/schemas/intent-driven/skills.txt"); do
+  if [ -f "$HARNESS/.claude/skills/$s/SKILL.md" ]; then ok; else bad "missing skill $s"; fi
+done
+
 t "the bootstrap AGENTS.md carries the same routing rules as AGENTS.claude-section.md"
 rules() { sed -n '/^## Model routing/,$p' "$1" | grep -v '^Append this section' | cat -s; }
 if diff <(rules "$HARNESS/AGENTS.claude-section.md") <(rules "$HARNESS/.claude/skills/project-bootstrap/templates/AGENTS.md") >/dev/null; then ok; else bad "the two copies differ"; fi

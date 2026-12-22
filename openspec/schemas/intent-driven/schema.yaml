@@ -144,7 +144,9 @@ artifacts:
       ```
 
 
-      Specs should be testable - each scenario is a potential test case.
+      Specs should be testable - each scenario is a potential test case. Use the
+      gherkin-authoring skill for how to word scenarios (domain language, one
+      event, observable outcome); the format above wins over its examples.
     requires:
       - proposal
   - id: design
@@ -213,7 +215,8 @@ artifacts:
       are historical context only and MUST NOT be treated as live commitments.
       New design choices MUST be coherent with the in-force set. If a current
       ADR needs to be revisited, do not propose modifying it; flag it under
-      Open Questions and let the adr step record a new superseding ADR.
+      Open Questions; once the user agrees, the adr step records a new
+      superseding ADR.
 
 
       Sections (FULL; LIGHT writes only the ones named in TRIAGE):
@@ -236,9 +239,14 @@ artifacts:
 
       - **Migration Plan**: Steps to deploy, rollback strategy (if applicable)
 
-      - **Open Questions**: Outstanding decisions or unknowns to resolve.
-      Include any in-force ADRs that this design suggests revisiting; the adr
-      step will record the supersession.
+      - **Open Questions**: what only the user can decide, one entry each:
+      `- Q1: <question>. Blocks: <decisions or tasks, or none>`, or `None`.
+      Include any in-force ADR this design suggests revisiting. Never settle one
+      by guessing. When the design is drafted and any entry is left, run the
+      grill-me skill: it asks the user, moves each answer into Decisions or the
+      specs, and removes the entry. An entry may stay only if it blocks nothing
+      and the user deferred it (`Deferred: <reason>`). plan-check.sh fails on
+      any other entry, so nothing is built on an open question.
 
 
       Focus on architecture and approach, not line-by-line implementation.
@@ -293,6 +301,10 @@ artifacts:
       names the prior one. Design consumers derive what is currently in force
       by walking Supersedes links across the folder. The prior ADR's contents
       stay frozen as a historical record.
+
+
+      Use the architectural-decision-records skill for how to write an ADR; the
+      rules in this step win where they differ.
 
 
       Process:
@@ -499,6 +511,9 @@ apply:
       shows a design decision or the triage is wrong: stop the tasks that depend
       on it. Amend design.md (re-triage: a LIGHT design may become FULL), then
       fix the affected tasks and re-run plan-check before dispatching again.
+    - A question only the user can answer (from a worker, a reviewer or
+      plan-check): stop the tasks it affects and run the grill-me skill. Do not
+      answer it yourself or pass it to a worker.
     - A pending task with no Agent line: ask which agent it needs; do not guess.
     - A small fix outside any task: ask the user before using the marker.
 

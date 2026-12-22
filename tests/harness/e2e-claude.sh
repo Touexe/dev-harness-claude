@@ -116,7 +116,7 @@ echo "== A. plan (propose, specs, design, tasks)"
 claude_stage plan "${CLAUDE_E2E_BUDGET_PLAN:-3}" "Read AGENTS.md first. Then plan one OpenSpec change named c1 (schema intent-driven) for this feature: \
 src/calc.js exports add(a,b) returning a+b; src/sub.js exports sub(a,b) returning a-b; src/index.js re-exports both. \
 Create the change with the openspec CLI and write every artifact up to and including tasks.md, following \`openspec instructions <artifact> --change c1\` and the schema's templates. \
-Write tasks.md with the task-breakdown skill. Include a TIER line in design.md. Planning only: do not write any src or test code, do not dispatch anything, do not archive."
+Write tasks.md with the task-breakdown skill. Include a TIER line in design.md. The feature is fully specified and nobody can answer questions in this session: leave no open questions. Planning only: do not write any src or test code, do not dispatch anything, do not archive."
 for f in proposal.md design.md tasks.md; do
   [ -s "$C/$f" ] && pass "A: $C/$f exists" || fail "A: $C/$f missing"
 done

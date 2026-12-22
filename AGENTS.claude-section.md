@@ -29,6 +29,9 @@ Append this section to AGENTS.md (CLAUDE.md should be a symlink to AGENTS.md).
 - Claims about existing code in a design cite `path:line`. Unchecked claims go under `## Assumptions` and a
   `Verify A<n>:` task settles each one before the tasks that depend on it; a disproved one stops those tasks until the
   design is amended.
+- A decision only the user can make is never guessed. It goes under `## Open Questions` in the design (`TODO(question)` in
+  the PRD and docs), and the `grill-me` skill settles it with the user and writes the answer back. `plan-check.sh` refuses a
+  change that still has one. This holds during apply too: a question from a worker or reviewer goes to the user.
 - Every proposal states `Risk: low | standard | high` (auth, money, personal data, secrets, data migration, public contracts,
   crossing services or hard to undo = high; unsure = standard).
 - After each worker run: `test-runner`. Review only when the gate is green, and by that Risk line: low skips the per-task

@@ -8,7 +8,7 @@ description: Break an OpenSpec change into small, self-contained tasks.md items 
 Goal: every task can be finished by a Sonnet subagent in one run, from the files alone, with no design decisions left to make.
 
 ## Inputs
-Read the change folder first: proposal (note its `Risk:` line), specs (Gherkin), design, ADRs. Do not invent behavior that is not in them. If something needed is missing, list it as an open question and stop; do not guess.
+Read the change folder first: proposal (note its `Risk:` line), specs (Gherkin), design, ADRs. Do not invent behavior that is not in them. If something needed is missing, settle it with the `grill-me` skill first; do not guess.
 
 ## Size rules
 A task is the right size when ALL are true:

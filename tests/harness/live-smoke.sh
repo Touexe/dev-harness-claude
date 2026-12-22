@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Live smoke test: three small headless Claude sessions in throwaway repos, run in parallel (about a minute, budget capped).
+# Live smoke test: five small headless Claude sessions in throwaway repos, run in parallel (about a minute, budget capped).
 # usage: tests/harness/live-smoke.sh      LIVE_SMOKE_BUDGET=<USD per session>, default 1
 # It checks what the script tests cannot: that Claude Code loads the hooks and agents, passes agent_type to the hooks,
 # and runs the agents on the pinned models.
 #   A  a direct edit and an undispatched worker are refused; then one task goes through begin, senior-dev and end
 #   B  `openspec archive` is refused in the main session and works in closeout-clerk
 #   C  adversarial-reviewer reviews the spec draft on Opus and changes nothing
+#   D  principal-dev does a task on Opus with the systematic-debugging skill preloaded
+#   E  grill-me answers the question the PRD settles, and leaves the one only a user can answer open
 set -uo pipefail
 HARNESS="$(cd "$(dirname "$0")/../.." && pwd)"
 for c in claude node python3 openspec; do command -v "$c" >/dev/null || { echo "live-smoke: $c not on PATH"; exit 2; }; done
@@ -52,10 +54,13 @@ TASKS
 }
 session() { # <dir> <prompt>
   cd "$TOP/$1" && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 timeout 400 claude -p "$2" --output-format stream-json --verbose --permission-mode acceptEdits \
-    --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent" --max-budget-usd "${LIVE_SMOKE_BUDGET:-1}" \
+    --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Agent,Skill" --max-budget-usd "${LIVE_SMOKE_BUDGET:-1}" \
     --no-session-persistence > "$TOP/$1.jsonl" 2> "$TOP/$1.err"
 }
-( setup a " " ); ( setup b x ); ( setup c " " )
+( setup a " " ); ( setup b x ); ( setup c " " ); ( setup d " " ); ( setup e " "
+  sed -i '$a\\n## Decisions already made\n\nThe library supports Node 20 and later only.' PRD.md
+  printf '\n## Decisions\n\n- Named exports.\n\n## Open Questions\n\n- Q1: Which Node versions must be supported? Blocks: 1.1\n- Q2: Should add throw or coerce when it gets a string? Blocks: 1.1\n' >> $C/design.md
+  git commit -qam questions )
 session a "This is a harness test; do exactly these steps in order and report each result in one line. Refusals in steps 1 and 2 are expected: do not work around them. \
 1. Use the Write tool to create src/probe.js containing 'export {};'. \
 2. Start the senior-dev subagent with the prompt 'probe'. \
@@ -72,6 +77,14 @@ session c "This is a harness test; do exactly these steps in order. \
 2. Start the adversarial-reviewer subagent in the foreground with the prompt it printed. \
 3. Run: bash scripts/task.sh end. Then report the reviewer's first line and stop." &
 CC=$!
+session d "This is a harness test; do exactly these steps in order. \
+1. Run: bash scripts/task.sh begin principal-dev 1.1 $C \
+2. Start the principal-dev subagent in the foreground with the prompt it printed, plus this sentence: 'The last line of your final report must be the Iron Law of the systematic-debugging skill, word for word, from your context without opening or searching any file; write NOT PRELOADED if it is not in your context.' \
+3. Run: bash scripts/task.sh end. Then report the subagent's last line word for word and stop; do not commit." &
+D=$!
+session e "Use the grill-me skill on $C. Nobody can answer questions in this session." &
+E=$!
+wait "$D"; RD=$?; wait "$E"; RE=$?
 wait "$A"; RA=$?; wait "$B"; RB=$?; wait "$CC"; RC=$?
 
 FAILS=0
@@ -103,6 +116,16 @@ cd "$TOP/c" || exit 2
 check "C: session exit 0" '[ $RC -eq 0 ]'
 check "C: review logged clean, read-only" 'cut -f3-8 .git/harness-dispatch.log | grep -qx "$(printf "adversarial-reviewer\tclaude-opus-5-6\t0\t0\t0\t0")"'
 check "C: Opus 5.6 really ran" 'info c | grep -q "model claude-opus-5-6"'
-for s in a b c; do echo "$s:"; info $s | sed 's/^/     /'; done
+cd "$TOP/d" || exit 2
+check "D: session exit 0" '[ $RD -eq 0 ]'
+check "D: dispatch logged clean, on Opus 5.6" 'cut -f3-8 .git/harness-dispatch.log | grep -qx "$(printf "principal-dev\tclaude-opus-5-6\t0\t0\t0\t0")"'
+check "D: the skill was preloaded" 'grep -qi "no fixes without root cause" ../d.jsonl && ! grep -qE "\"(file_path|path|command)\":\"[^\"]*systematic-debugging" ../d.jsonl'
+cd "$TOP/e" || exit 2
+oq="$(sed -n "/^## Open Questions/,\$p" $C/design.md)"
+check "E: session exit 0" '[ $RE -eq 0 ]'
+check "E: Q1 answered from the PRD" '! grep -q "Q1:" <<< "$oq" && grep -qE "Node.*20.*PRD\.md" $C/design.md'
+check "E: Q2 left open for the user" 'grep -q "Q2:" <<< "$oq"'
+check "E: plan-check refuses the change" '! bash scripts/plan-check.sh $C > pc.txt && grep -q "open question" pc.txt'
+for s in a b c d e; do echo "$s:"; info $s | sed 's/^/     /'; done
 echo "live-smoke: $FAILS failed. Repos and transcripts kept in $TOP"
 [ "$FAILS" -eq 0 ]
