@@ -8,6 +8,7 @@
 # Guard log: direct edits (the main session wrote code itself) are counted apart from archives (normal clerk work).
 # Costs no model tokens.
 set -uo pipefail
+. "$(dirname "$0")/py.sh"
 
 LOG="${1:-}"
 if [ -z "$LOG" ]; then
@@ -17,7 +18,7 @@ fi
 DIRECT="$(dirname "$LOG")/harness-direct-edits.log"
 [ -s "$LOG" ] || { echo "dispatch-stats: no dispatches logged yet ($LOG)"; [ -s "$DIRECT" ] && echo "direct edits: $(awk -F'\t' '$2 !~ /^archive/' "$DIRECT" | wc -l)   archives: $(awk -F'\t' '$2 ~ /^archive/' "$DIRECT" | wc -l)"; exit 0; }
 
-exec python3 -I - "$LOG" "$DIRECT" <<'PY'
+exec $PY -I - "$LOG" "$DIRECT" <<'PY'
 import sys
 from collections import defaultdict
 

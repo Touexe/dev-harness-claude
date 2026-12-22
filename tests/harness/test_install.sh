@@ -27,6 +27,13 @@ inst
 expect_out "0 new, 0 to update, [0-9]+ unchanged, 0 conflicts"
 if cmp -s s1 .claude/settings.json; then ok; else bad "hooks added twice"; fi
 
+t "update widens the matcher of a hook it installed earlier"
+bare
+inst
+sed -i 's/"Bash|PowerShell"/"Bash"/' .claude/settings.json
+inst
+if [ "$(grep -c 'Bash|PowerShell' .claude/settings.json)" = 1 ] && [ "$(grep -c guard-archive .claude/settings.json)" = 1 ]; then ok; else bad "matcher not updated"; fi
+
 t "conflict: nothing written; --new writes beside it"
 bare
 mkdir scripts; echo mine > scripts/fix.sh

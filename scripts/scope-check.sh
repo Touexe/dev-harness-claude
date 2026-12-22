@@ -14,6 +14,7 @@
 #     generated client). Keep that list short: a new dependency or lockfile change should show up here.
 # Not in scope, on purpose: tasks.md (the planner ticks tasks), other tasks' fact files, specs and design.
 set -uo pipefail
+. "$(dirname "$0")/py.sh"
 
 CHANGE="${1:-}"; TASK="${2:-}"
 [ -n "$CHANGE" ] && [ -n "$TASK" ] && [ -f "$CHANGE/tasks.md" ] || {
@@ -28,7 +29,7 @@ else
   FILES=$({ git diff --name-only HEAD 2>/dev/null; git ls-files -o --exclude-standard 2>/dev/null; } | sort -u)
 fi
 
-SCOPE_FILES="$FILES" exec python3 -I - "$CHANGE" "$TASK" <<'PY'
+SCOPE_FILES="$FILES" exec $PY -I - "$CHANGE" "$TASK" <<'PY'
 import fnmatch, json, os, re, sys
 from pathlib import Path
 

@@ -54,6 +54,7 @@ List the skills the design step must read before recording decisions (see opensp
   `test-runner`, `code-searcher` and `closeout-clerk`: it never writes code, plans or reviews. Never pass a `model` when starting a subagent.
 - Main session (Sonnet): explore, proposal, specs, design, ADRs, tasks.md, routing, commits. Switch it to Opus
   (`/model claude-opus-5-6`) only for the PRD, the epic split and architectural or security decisions, then switch back.
+- On Windows, run harness scripts with the Bash tool, not the PowerShell tool: there, `bash` is usually WSL.
 - Never write `src` or test code in the main session for a planned task. The task's `Agent:` line names the subagent:
   - `senior-dev` (Sonnet): implementation, TDD, writes its own scenario tests
   - `senior-qa` (Sonnet): only for `Risk: high` changes and tests that span components

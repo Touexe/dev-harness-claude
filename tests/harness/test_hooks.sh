@@ -64,6 +64,28 @@ if grep -q archive-clerk .git/harness-direct-edits.log; then ok; else bad "archi
 hook guard-archive '{"tool_input":{"command":"git commit -m \"openspec archive c1\""}}'
 expect_rc 0
 
+t "PowerShell tool: archive and WSL bash are refused, ordinary commands pass"
+ps() { hook guard-archive "{\"tool_name\":\"PowerShell\",\"tool_input\":{\"command\":\"$1\"}${2:-}}"; }
+for c in 'openspec archive c1 --yes' 'cd x; openspec.cmd archive c1' '& openspec archive c1'; do ps "$c"; expect_rc 2; done
+ps 'openspec archive c1' "$(as closeout-clerk)"
+expect_rc 0
+ps 'bash scripts/task.sh begin senior-dev 1.1 x'
+expect_rc 2
+expect_out "Bash tool"
+ps 'bash.exe .\\scripts\\gate.sh'
+expect_rc 2
+for c in 'git commit -m \"openspec archive c1\"' 'openspec list' 'scripts\\run gate' 'Get-Content scripts/gate.sh'; do ps "$c"; expect_rc 0; done
+if grep -q '"matcher": "Bash|PowerShell"' "$HARNESS/.claude/settings.json"; then ok; else bad "PowerShell not in the matcher"; fi
+
+t "python: a Store placeholder is skipped, none at all is reported"
+mkdir -p WindowsApps; printf '#!/bin/sh\nexit 49\n' > WindowsApps/python3; printf '#!/bin/sh\nexec %s "$@"\n' "'$(command -v python3)'" > WindowsApps/python; chmod +x WindowsApps/*
+PATH="$R/WindowsApps:$PATH" run bash -c '. scripts/py.sh; echo "$PY"'
+expect_out "^python -X utf8"
+printf '#!/bin/sh\nexit 49\n' | tee WindowsApps/python > WindowsApps/py; chmod +x WindowsApps/*
+PATH="$R/WindowsApps:$PATH" run bash scripts/plan-check.sh $C
+expect_rc 1
+expect_out "Python 3.9 or newer not found"
+
 t "every agent pins its model, Haiku only for mechanical roles, and author and reviewer differ"
 m() { sed -n 's/^model: //p' ".claude/agents/$1.md"; }
 for f in .claude/agents/*.md; do

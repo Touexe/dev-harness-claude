@@ -13,13 +13,14 @@
 # $HARNESS_HOME or in ../dev-harness-claude; detect does not need them. See stacks/README.md.
 # Edit .harness/stack.json freely: it is the project's own config. Requires python3.
 set -uo pipefail
+. "$(dirname "$0")/py.sh"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CMD="${1:-}"
 [ -n "$CMD" ] || { sed -n '2,16p' "$0"; exit 2; }
 shift
 
-exec python3 -I - "$HERE" "$CMD" "$@" <<'PY'
+exec $PY -I - "$HERE" "$CMD" "$@" <<'PY'
 import json, shutil, sys
 from pathlib import Path
 
@@ -32,7 +33,7 @@ target = Path(".harness/stack.json")
 
 if cmd == "detect":
     import subprocess
-    r = subprocess.run([sys.executable, "-I", str(here / "stack-detect.py")], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "-X", "utf8", "-I", str(here / "stack-detect.py")], capture_output=True, text=True, errors="replace")
     if r.returncode:
         print(r.stderr, file=sys.stderr)
         sys.exit(2)

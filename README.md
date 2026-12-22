@@ -68,6 +68,8 @@ This repo is laid out exactly like a project root, so you can copy pieces straig
       check-generated.sh               fails if regenerating checked-in generated files changes them (any stack)
       gate.sh                          run the stack's build, typecheck, test and other gate checks; print only failures
       install.sh                       install or update the harness in a project without overwriting your files
+      run.cmd                          start any of these scripts from PowerShell or CMD (Git Bash, not WSL)
+      py.sh                            shared: finds Python and turns on UTF-8
       stack.sh, stack-detect.py        write .harness/stack.json from what the repo uses (detect), or from starter parts (init)
       check-map.sh                     validate docs/PRODUCT_MAP.md, the table /adopt writes
       facts.sh                         validate, list, review and ack worker fact files
@@ -203,8 +205,9 @@ Three checks adapted from the community schemas
 
 - `bash tests/harness/run.sh`: tests for the scripts, the hooks and the agent files. Each test runs in a throwaway git
   repo and no model is called. The test files run in parallel. Runs in the lefthook pre-push hook of this repo only.
-- `bash tests/harness/live-smoke.sh`: five short real sessions in parallel, budget capped. Checks that Claude Code runs the hooks and agents
+- `bash tests/harness/live-smoke.sh`: six short real sessions in parallel, budget capped. Checks that Claude Code runs the hooks and agents
   as the script tests assume. Run it after changing a hook, an agent file or a model id, or after a Claude Code update.
+- `pwsh -File tests\harness\windows.ps1`: the launcher and installer from PowerShell and CMD. Windows only, calls no model.
 - `bash tests/harness/e2e-claude.sh`: headless `claude -p` sessions plan, apply, review and archive a small change in a
   throwaway repo. Uses real Sonnet and Opus tokens, with a budget cap per stage.
 
@@ -245,12 +248,21 @@ The skills the schemas use ship in `.claude/skills/`.
 ## Install into a target repo
 
     bash scripts/install.sh ../my-project      # --dry-run shows what would happen
+    scripts\run install ..\my-project          # the same from PowerShell or CMD
 
 Works for new and existing repos, and again later to update. It never overwrites a file you wrote or changed: on a conflict it lists the
 files and writes nothing, or with `--new` puts the harness version next to yours as `<file>.new`. Hooks are merged into your
 `.claude/settings.json`, and an existing model setting, `openspec/config.yaml` and git hook setup are kept. `.harness/manifest.json` records what
-it installed. It then adds the OpenSpec commands and detects the stack. Needs `python3`, `git` and Bash (Git Bash on Windows).
+it installed. It then adds the OpenSpec commands and detects the stack. Needs Python 3.9+ and `git`; on Windows, Git for Windows, which
+brings Git Bash.
 Afterwards run `/bootstrap` (new product) or `/adopt` (existing code). For git hooks, `npx lefthook install`.
+
+## Windows
+
+Works from PowerShell, CMD and Git Bash; you do not need WSL. Claude Code finds Git Bash itself for its Bash tool and the hooks. In your own
+PowerShell or CMD window, start a harness script with `scripts\run <name> [args]`, for example `scripts\run gate`. Do not use plain
+`bash` there: it is usually WSL, which has neither your Windows tools nor your paths. The hook refuses that in Claude's PowerShell tool too.
+If Git Bash is in an unusual place, set `CLAUDE_CODE_GIT_BASH_PATH`. Working fully inside WSL is fine as well: then treat it as Linux.
 
 ## Any stack (.harness/stack.json)
 

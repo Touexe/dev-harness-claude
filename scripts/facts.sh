@@ -14,12 +14,13 @@
 #
 # Requires python3. Schema and rules: docs/facts.md
 set -uo pipefail
+. "$(dirname "$0")/py.sh"
 
 CMD="${1:-}"
 [ -n "$CMD" ] || { sed -n '2,16p' "$0"; exit 2; }
 shift
 
-exec python3 -I - "$CMD" "$@" <<'PY'
+exec $PY -I - "$CMD" "$@" <<'PY'
 import json, re, sys
 from pathlib import Path
 

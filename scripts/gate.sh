@@ -11,13 +11,14 @@
 # Each gate entry: {"name", "cmd", "dir": folder to run in, "when": [files in that folder that must exist], "optional": true to skip if the tool is missing}.
 # Checks that generated files are fresh are ordinary entries using scripts/check-generated.sh.
 set -uo pipefail
+. "$(dirname "$0")/py.sh"
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT" || exit 0
 PROFILE=".harness/stack.json"
 [ -f "$PROFILE" ] || { echo "gate: NOTHING CHECKED, no $PROFILE (run scripts/stack.sh detect --write)"; exit 3; }
 
-exec python3 -I - "$ROOT" "${1:-}" <<'PY'
+exec $PY -I - "$ROOT" "${1:-}" <<'PY'
 import json, os, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -53,7 +54,7 @@ for g in gates:
         print(f"skip  {g['name']} ({tool} not installed)")
         continue
     ran += 1
-    r = subprocess.run(["bash", "-c", g["cmd"]], env=env, cwd=d, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    r = subprocess.run([shutil.which("bash") or "bash", "-c", g["cmd"]], env=env, cwd=d, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace")
     if r.returncode == 0:
         print(f"pass  {g['name']}" + (" (was a known failure: run gate.sh --baseline)" if g["name"] in known else ""))
     elif g["name"] in known:

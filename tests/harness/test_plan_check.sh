@@ -76,6 +76,13 @@ q "- Q1: Round? Blocks: 1.1. Deferred: later"
 expect_rc 1
 expect_out "must say .Blocks: none"
 
+t "UTF-8 text such as curly quotes and emoji is read and printed"
+printf '\nTODO(question): \xe2\x80\x9cw\xc3\xa4hrung\xe2\x80\x9d \xe2\x9c\x85\n' >> $C/design.md
+q "- Q1: \xe2\x80\x9cRound\xe2\x80\x9d? Blocks: 1.1"
+expect_rc 1
+expect_no "UnicodeDecodeError|UnicodeEncodeError"
+expect_out "open question"
+
 t "TODO(question) left in the change is an error"
 echo "TODO(question): which currency?" >> $C/specs/calc/spec.md
 run bash scripts/plan-check.sh $C

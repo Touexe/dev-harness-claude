@@ -13,27 +13,34 @@ You do three things: say what you want, answer questions, say "go". The harness 
 
 ## Setup (once per project)
 
-You need `git`, `python3`, `node` and Claude Code. Any language, new or existing project.
+You need `git`, Python 3.9+, `node` and Claude Code. Any language, new or existing project.
+
+> **Windows:** use PowerShell, CMD or Git Bash, all work. In PowerShell and CMD, write `scripts\run install` instead of
+> `bash scripts/install.sh`. Do not type `bash` there: it usually opens WSL, a different system.
 
 **1. Install OpenSpec** (once per computer)
 
-```bash
+```
 npm install -g @fission-ai/openspec
 ```
 
+PowerShell says *running scripts is disabled*? Type `npm.cmd` instead of `npm`.
+
 **2. Install the harness into your project** (run this in the `dev-harness-claude` folder)
 
-```bash
-bash scripts/install.sh ../my-project
-```
+| Terminal | Type |
+|---|---|
+| PowerShell, CMD | `scripts\run install ..\my-project` |
+| Git Bash, macOS, Linux | `bash scripts/install.sh ../my-project` |
 
 It never overwrites your files. If it lists conflicts, nothing was written: follow its last line.
 It also finds your stack. See a `!` line? Tell Claude in step 4, it will sort it out.
 
 **3. Commit** (in your project)
 
-```bash
-git add -A && git commit -m "Add harness"
+```
+git add -A
+git commit -m "Add harness"
 ```
 
 **4. Start Claude Code in your project and type ONE of these**

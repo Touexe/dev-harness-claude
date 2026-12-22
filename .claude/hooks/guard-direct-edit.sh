@@ -13,7 +13,7 @@
 # Per-project overrides: .harness/guard.json {"block_ext": [...], "allow_dirs": [...]}.
 # This is a guard against habit and drift, not a security boundary: Bash can still write files.
 INPUT=$(cat)
-command -v python3 >/dev/null 2>&1 || exit 0
+. "$(dirname "$0")/../../scripts/py.sh"
 
 PYCODE=$(cat <<'PY'
 import json, os, subprocess, sys, time
@@ -82,4 +82,4 @@ sys.stderr.write(
 sys.exit(2)
 PY
 )
-HOOK_INPUT="$INPUT" exec python3 -I -c "$PYCODE"
+HOOK_INPUT="$INPUT" exec $PY -I -c "$PYCODE"

@@ -10,6 +10,7 @@
 # the git pre-commit hook, and anything else that wants the same behavior.
 # Unsafe lint fixes are never applied here. Tools not installed are skipped with a note.
 set -uo pipefail
+. "$(dirname "$0")/py.sh"
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT" || exit 0
@@ -23,7 +24,7 @@ if [ ! -f "$PROFILE" ]; then
   exit 0
 fi
 
-exec python3 -I - "$MODE" "$ROOT" "$@" <<'PY'
+exec $PY -I - "$MODE" "$ROOT" "$@" <<'PY'
 import fnmatch, json, os, shlex, shutil, subprocess, sys
 from pathlib import Path
 
@@ -51,8 +52,8 @@ for entry in prof.get("fix", []):
         print(f"fix.sh: {first} not found, skipped {len(mine)} file(s)", file=sys.stderr)
         continue
     quoted = " ".join(shlex.quote(f) for f in mine)
-    r = subprocess.run(["bash", "-c", cmd.replace("{files}", quoted)], env=env, cwd=d,
-                       capture_output=True, text=True)
+    r = subprocess.run([shutil.which("bash") or "bash", "-c", cmd.replace("{files}", quoted)], env=env, cwd=d,
+                       capture_output=True, text=True, errors="replace")
     if r.returncode != 0:
         status = 1
         out = (r.stdout + r.stderr).strip().splitlines()

@@ -9,6 +9,7 @@
 # Only created when absent: openspec/config.yaml, and lefthook.yml if you have no other git hook tool.
 # Not touched: PRD, AGENTS.md, CLAUDE.md, your code. /bootstrap and /adopt handle the docs.
 set -uo pipefail
+. "$(dirname "$0")/py.sh"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET="${1:-}"
 [ -n "$TARGET" ] && [ -d "$TARGET" ] || { sed -n '3p' "$0"; exit 2; }
@@ -17,7 +18,7 @@ cd "$TARGET" || exit 2
 git rev-parse --git-dir >/dev/null 2>&1 || { echo "install: $TARGET is not a git repository (run git init first)"; exit 2; }
 [ -e "$HERE/.claude/settings.json" ] && [ ! "$(pwd -P)" = "$(cd "$HERE" && pwd -P)" ] || { echo "install: give a project folder, not the harness itself"; exit 2; }
 
-python3 -I - "$(cygpath -m "$HERE" 2>/dev/null || echo "$HERE")" "$@" <<'PY' || exit $?
+$PY -I - "$(cygpath -m "$HERE" 2>/dev/null || echo "$HERE")" "$@" <<'PY' || exit $?
 import hashlib, json, os, sys
 from pathlib import Path
 
@@ -62,7 +63,8 @@ if dry:
 
 def put(r, dst):
     dst.parent.mkdir(parents=True, exist_ok=True)
-    dst.write_bytes(norm((src / r).read_bytes()))
+    data = norm((src / r).read_bytes())
+    dst.write_bytes(data.replace(b"\n", b"\r\n") if r.endswith(".cmd") else data)
     if dst.suffix == ".sh" or r.endswith(".sh"):
         os.chmod(dst, 0o755)
 
@@ -87,6 +89,12 @@ elif hooks != ["lefthook.yml"] or sha(Path("lefthook.yml").read_bytes()) != sha(
 
 sfile, theirs = Path(".claude/settings.json"), json.loads((src / ".claude/settings.json").read_text())
 mine = json.loads(sfile.read_text()) if sfile.exists() else {}
+matchers = {h["command"]: g.get("matcher") for gs in theirs["hooks"].values() for g in gs for h in g["hooks"]}
+for gs in mine.get("hooks", {}).values():
+    for g in gs:
+        cmds = [h.get("command") for h in g.get("hooks", [])]
+        if len(cmds) == 1 and cmds[0] in matchers:
+            g["matcher"] = matchers[cmds[0]]
 for event, groups in theirs["hooks"].items():
     have = {h.get("command") for g in mine.setdefault("hooks", {}).setdefault(event, []) for h in g.get("hooks", [])}
     mine["hooks"][event] += [g for g in groups if g["hooks"][0]["command"] not in have]

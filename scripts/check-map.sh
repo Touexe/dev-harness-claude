@@ -8,6 +8,7 @@
 # in the PRD whose status fits (keep = done, change/remove/build = not done yet); Spec is none or baselined, and a baselined
 # capability has openspec/specs/<capability>/spec.md.
 set -uo pipefail
+. "$(dirname "$0")/py.sh"
 MAP="${1:-docs/PRODUCT_MAP.md}"; PRD="${2:-}"
 if [ -z "$PRD" ]; then
   PRD=PRD.md
@@ -15,7 +16,7 @@ if [ -z "$PRD" ]; then
 fi
 [ -f "$MAP" ] || { echo "check-map: $MAP not found (run /adopt)" >&2; exit 2; }
 
-exec python3 -I - "$MAP" "$PRD" <<'PY'
+exec $PY -I - "$MAP" "$PRD" <<'PY'
 import re, sys
 from pathlib import Path
 

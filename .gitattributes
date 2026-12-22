@@ -5,3 +5,4 @@
 *.yaml text eol=lf
 *.yml text eol=lf
 *.py text eol=lf
+*.cmd text eol=crlf

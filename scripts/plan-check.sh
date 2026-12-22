@@ -13,13 +13,14 @@
 #   LIGHT change; a task that depends on an assumption but not on its verify task.
 # It never runs a task's tests (they are meant to fail before the work). It only checks the commands could run.
 set -uo pipefail
+. "$(dirname "$0")/py.sh"
 
 CHANGE="${1:-}"
 [ -n "$CHANGE" ] && [ -f "$CHANGE/tasks.md" ] || { echo "usage: scripts/plan-check.sh <change-dir> (needs tasks.md)"; exit 2; }
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT" || exit 2
 
-exec python3 -I - "$CHANGE" "$ROOT" <<'PY'
+exec $PY -I - "$CHANGE" "$ROOT" <<'PY'
 import glob, json, os, re, shlex, shutil, sys
 from pathlib import Path
 
@@ -119,7 +120,7 @@ for tid, t in tasks.items():
     if "--strict" in dw and openspec_bin and not strict_done:
         strict_done.append(1)
         import subprocess
-        r = subprocess.run([openspec_bin, "validate", change.name, "--type", "change", "--strict"], capture_output=True, text=True)
+        r = subprocess.run([openspec_bin, "validate", change.name, "--type", "change", "--strict"], capture_output=True, text=True, errors="replace")
         if r.returncode != 0:
             E(t, f"Done when uses --strict but `openspec validate {change.name} --strict` already fails now: " + (r.stdout + r.stderr).strip().splitlines()[-1][:160] if (r.stdout + r.stderr).strip() else "fails")
     for cmd in re.findall(r"`([^`]+)`", dw):

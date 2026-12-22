@@ -4,7 +4,7 @@
 # fact, scope and lint checks or the log. Their models are pinned in .claude/agents/, so a per-call model is refused too.
 # Blocks with exit 2 and a message Claude can act on. Other subagents pass.
 INPUT=$(cat)
-command -v python3 >/dev/null 2>&1 || exit 0
+. "$(dirname "$0")/../../scripts/py.sh"
 
 PYCODE=$(cat <<'PY'
 import json, os, subprocess, sys
@@ -37,4 +37,4 @@ if opened.get("agent") != agent:
           "it prints, and run `bash scripts/task.sh end` when the agent has returned.")
 PY
 )
-HOOK_INPUT="$INPUT" exec python3 -I -c "$PYCODE"
+HOOK_INPUT="$INPUT" exec $PY -I -c "$PYCODE"

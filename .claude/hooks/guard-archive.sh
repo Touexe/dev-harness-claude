@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code PreToolUse hook for Bash.
+# Claude Code PreToolUse hook for Bash and PowerShell.
 # Keeps the main session from running `openspec archive` itself (only a real invocation; mentions in echo, heredocs or commit messages pass): archiving goes through the closeout-clerk
 # subagent, which this hook recognizes by its agent_type. Blocks the command with exit 2 and a message Claude can act on.
 # Allowed on purpose:
@@ -7,7 +7,7 @@
 #   - env HARNESS_ALLOW_ARCHIVE=1. Every use is appended to .git/harness-direct-edits.log.
 # A guard against habit, not a security boundary: a session can still run the CLI another way.
 INPUT=$(cat)
-command -v python3 >/dev/null 2>&1 || exit 0
+. "$(dirname "$0")/../../scripts/py.sh"
 
 PYCODE=$(cat <<'PY'
 import json, os, re, sys, time
@@ -76,7 +76,17 @@ def is_archive_call(text, depth=0):
         at_start = False
     return False
 
-if not is_archive_call(cmd):
+if data.get("tool_name") == "PowerShell":
+    # `bash` in PowerShell is usually WSL: other tools, other paths. Harness scripts belong in the Bash tool.
+    if re.search(r"(?:^|[\s;&|(\"'])(?:bash|sh)(?:\.exe)?[\"']?\s[^;|&]*\bscripts[\\/][\w-]+\.sh", cmd, re.I):
+        sys.stderr.write("Blocked: run harness scripts with the Bash tool. In PowerShell, `bash` is usually WSL, not Git Bash. "
+                         "If there is no Bash tool, use `scripts\\run <script> [args]`.\n")
+        sys.exit(2)
+    # PowerShell quoting differs from sh: look for the call at a command position instead of parsing it
+    archive = bool(re.search(r"(?:^|[;&|({\n])\s*(?:&\s*)?(?:npx\s+)?[\"']?openspec(?:\.cmd|\.ps1)?[\"']?\s+(?:--?\S+\s+)*archive\b", cmd, re.I))
+else:
+    archive = is_archive_call(cmd)
+if not archive:
     sys.exit(0)
 
 root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()).resolve()
@@ -99,4 +109,4 @@ sys.stderr.write(
 sys.exit(2)
 PY
 )
-HOOK_INPUT="$INPUT" exec python3 -I -c "$PYCODE"
+HOOK_INPUT="$INPUT" exec $PY -I -c "$PYCODE"

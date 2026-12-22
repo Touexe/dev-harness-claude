@@ -9,11 +9,12 @@
 # nothing; outcomes must not be a layer ("Backend", "Frontend", "Database", "API", "UI" alone). Status is
 # planned|active|done|cut|deferred; cut and deferred epics need a Reason; a live epic cannot depend on a cut one.
 set -uo pipefail
+. "$(dirname "$0")/py.sh"
 
 PRD="${1:-PRD.md}"
 [ -f "$PRD" ] || { echo "check-epics: $PRD not found" >&2; exit 2; }
 
-exec python3 -I - "$PRD" <<'PY'
+exec $PY -I - "$PRD" <<'PY'
 import re, sys
 from pathlib import Path
 
