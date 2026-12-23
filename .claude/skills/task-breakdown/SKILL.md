@@ -11,16 +11,20 @@ Goal: every task can be finished by a Sonnet subagent in one run, from the files
 Read the change folder first: proposal (note its `Risk:` line), specs (Gherkin), design, ADRs. Do not invent behavior that is not in them. If something needed is missing, settle it with the `grill-me` skill first; do not guess.
 
 ## Size rules
+Prefer fewer, bigger tasks: each one costs a commit, a cold worker start and a gate run.
+
 A task is the right size when ALL are true:
-- Covers one behavior: 1 to 3 Gherkin scenarios
-- Touches 1 to 4 files, all named by exact path
+- Covers one behavior, or closely related ones: up to 5 Gherkin scenarios
+- Touches up to 6 files, all named by exact path
 - Fits one subagent run without filling its context (well under 100 turns)
 - Has a check the agent can run itself (named tests pass)
 - Leaves the repo committable
 
 Split a task if: it touches more than one layer (schema, API, UI), it needs a choice between approaches, names, or data shapes, or its title is vague ("implement auth").
 
-Merge tasks if: one is a trivial edit (rename, one-line change), or two always break unless done together.
+Merge tasks if: one is a trivial edit (rename, one-line change), two always break unless done together, or they are small, in the same layer, and share files or one only exists to serve the other (a UI primitive and the screen that uses it).
+
+Never merge auth, permissions, data migrations or API contracts into other work: they stay their own tasks.
 
 ## Ordering
 1. Interfaces, types, schema, and shared contracts first (for work across a boundary such as frontend/backend: the interface definition, plus any generated stubs or client types). These are `principal-dev` tasks (Opus).
