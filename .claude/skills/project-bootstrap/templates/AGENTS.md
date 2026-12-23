@@ -61,6 +61,7 @@ List the skills the design step must read before recording decisions (see opensp
   - `principal-dev` (Opus): interfaces, types, schemas, contracts, tricky wiring, UI review, and any task that failed twice
 - Author and reviewer are always different models: `adversarial-reviewer` (Opus) reviews Sonnet's work, `spec-reviewer`
   (Sonnet) reviews Opus's work. A spec draft goes to `adversarial-reviewer`, or to `spec-reviewer` if you wrote it on Opus.
+  One round only: fix its BLOCKERs and do not re-review the fixes.
 - Every run of a worker or of `adversarial-reviewer` is one dispatch, one at a time:
   1. Commit. A refusal on a dirty tree is correct behavior.
   2. `bash scripts/task.sh begin <agent> <task-id> <change-dir>` (task id `draft` for a spec draft review).
@@ -84,11 +85,11 @@ List the skills the design step must read before recording decisions (see opensp
   `/adopt baseline <capability>`. Code and PRD disagree: neither wins by default, the user decides (`docs/PRODUCT_MAP.md`).
 - Every proposal states `Risk: low | standard | high` (auth, money, personal data, secrets, data migration, public contracts,
   crossing services or hard to undo = high; unsure = standard).
-- After each worker run: `test-runner`. Review only when the gate is green, and by that Risk line: low skips the per-task
-  review; standard gets the reviewer that is not the author's model; high gets both `adversarial-reviewer` and
-  `spec-reviewer` (for a principal-dev task, `spec-reviewer` only). Act only on findings marked BLOCKER; NOTEs go in the fact
-  file as clues and never start a fix round. `spec-reviewer` still runs at change level before archive. Do not mark tasks
-  done on a FAIL or an open BLOCKER.
+- After each worker run: run `test-runner`. Review is per story, not per task: `spec-reviewer` reads the whole change before
+  archive. Review a single task (only when the gate is green, and never for `Risk: low`) only if it touches auth, permissions, a data migration, a public API contract or personal data:
+  standard gets the reviewer that is not the author's model, high gets `adversarial-reviewer` and `spec-reviewer` (for a principal-dev task, `spec-reviewer` only).
+  Act only on findings marked BLOCKER; NOTEs go in the fact file as clues and never start a fix round. Do not mark tasks
+  done on a FAIL or an open BLOCKER, and do not archive with one.
 - After two failed rounds on one task, give it to `principal-dev`. If that fails too, stop and tell the user: the plan is wrong.
 - Run `security-reviewer` (Opus) once before archive.
 - Archive, epic-sync and epic-status run through the `closeout-clerk` subagent, never in the main session. If it stops on an
