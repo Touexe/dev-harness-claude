@@ -25,9 +25,10 @@ artifacts:
       - **Impact**: Affected code, APIs, dependencies, or systems.
 
       - **Risk**: one line `Risk: low | standard | high` and one sentence why.
-      It decides how much checking the change gets: low skips the per-task
-      review, standard gets one review of each task diff by the model that did
-      not write it, high gets a second reviewer and senior-qa boundary tests. High means
+      It decides how much checking the change gets: review is per story
+      (spec-reviewer over the whole change), and a task gets its own review only
+      if it touches auth, permissions, a data migration, a public API contract or personal data
+      (never on low); high also gets senior-qa boundary tests. High means
       auth, money, personal data, secrets, data migration, a public contract
       change, crossing services, or hard to undo. When unsure, standard.
       Risk: high always makes the design TIER: FULL (see the design step).
@@ -484,8 +485,9 @@ apply:
       returned (wait for it if it runs in the background), run
       `bash scripts/task.sh end` (`end failed` if it gave up). Run one dispatch at
       a time. Then run test-runner (scripts/gate.sh) and commit.
-    - Review only after the gate is green and the work is committed, by the
-      proposal's Risk line: low skips the per-task review. Standard: a senior-dev
+    - Review a task only if it touches auth, permissions, a data migration, a public API contract or personal data;
+      all others wait for the change-level spec-reviewer. A task review runs after
+      the gate is green and the work is committed: low skips it. Standard: a senior-dev
       or senior-qa task goes to adversarial-reviewer (same begin and end around
       it), a principal-dev task to spec-reviewer (no begin or end), so the
       reviewer is never the author's model. High: a senior-dev or senior-qa task
@@ -519,6 +521,7 @@ apply:
 
     Do not acknowledge facts task by task. Before archive run scripts/facts.sh pending
     once, decide the few items that need action, then close the rest with one
-    scripts/facts.sh ack-all <change-dir> "<decision>" call. Also run security-reviewer once. Then hand the
+    scripts/facts.sh ack-all <change-dir> "<decision>" call. Also run spec-reviewer on the whole change
+    and security-reviewer once, fixing any BLOCKER first. Then hand the
     archive to the closeout-clerk subagent; do not archive in this session.
     Pause if you hit blockers or need clarification.
